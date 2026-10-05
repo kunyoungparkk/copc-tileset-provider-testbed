@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>copc-tileset-provider 기능테스트</title>
+    <link rel="stylesheet" href="/node_modules/cesium/Build/Cesium/Widgets/widgets.css" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // Where Cesium finds its Workers, Assets and ThirdParty files. The dev
+      // server serves node_modules as-is, so nothing is copied anywhere.
+      window.CESIUM_BASE_URL = '/node_modules/cesium/Build/Cesium/';
+    </script>
+  </head>
+  <body>
+    <nav id="items"></nav>
+    <main id="globe"></main>
+    <aside id="side"></aside>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "copc-tileset-provider-testbed",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Function-test bench for copc-tileset-provider: each item of the 2026 OSS developer contest feature spec, one click away.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "vite",
+    "test": "node --test test-server/*.test.ts",
+    "verify": "node verify/run.ts"
+  },
+  "dependencies": {
+    "cesium": "1.146.0",
+    "copc-tileset-provider": "0.11.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.1",
+    "playwright-core": "^1.63.0",
+    "vite": "^8.3.2"
+  }
+}

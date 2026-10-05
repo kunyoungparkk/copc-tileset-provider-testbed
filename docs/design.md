@@ -25,10 +25,10 @@
 copc-tileset-provider-testbed/
 ├─ package.json        "start": "vite", "verify": Playwright 검증, engines node >=24
 │                      dependencies: copc-tileset-provider 0.11.1, cesium 1.146.0 (정확한 버전)
-│                      devDependencies: vite ^8, playwright-core
+│                      devDependencies: vite ^8, playwright-core, @types/node
 ├─ package-lock.json   커밋한다
 ├─ vite.config.ts      server.cors: false, server.open: true, 테스트 서버 플러그인
-├─ test-server.ts      Vite 플러그인: /test/... 경로 (2절)
+├─ test-server/       Vite 플러그인(plugin.ts)과 부품·테스트: /test/... 경로 (2절)
 ├─ index.html
 ├─ src/
 │  ├─ main.ts          ?item=NN을 읽어 해당 시나리오 실행
@@ -50,7 +50,9 @@ copc-tileset-provider-testbed/
   지나면 같은 `cesium@1.146.0`에 다른 엔진이 물릴 수 있기 때문이다(라이브러리 CHANGELOG 0.10.1,
   0.11.1 기록).
 - TypeScript는 Vite가 그대로 실행한다. `typescript` 패키지는 설치하지 않고 `tsconfig.json`만 둔다
-  — VS Code 내장 TS로 시험항목 2(옵션 자동완성)가 동작한다.
+  — VS Code 내장 TS로 시험항목 2(옵션 자동완성)가 동작한다. Node에서 도는 test-server/·verify/의
+  편집기 타입을 위해 @types/node만 dev로 둔다 — 심사위원이 VS Code로 저장소를 열었을 때(시험항목 2)
+  빨간 줄이 없어야 한다.
 - Cesium의 Workers·Assets는 `CESIUM_BASE_URL = '/node_modules/cesium/Build/Cesium/'`로 개발 서버가
   직접 제공한다. 복사 플러그인을 쓰지 않는다.
 - 언어: 화면 문구와 README는 한국어, 코드와 주석은 영어.
@@ -61,7 +63,7 @@ copc-tileset-provider-testbed/
 오염되지 않는다(시험항목 3·4·48이 특히 민감하다). 시나리오가 끝난 뒤에는 지구본·스타일·`destroy()`를
 자유롭게 조작할 수 있다.
 
-## 2. 테스트 서버 (`test-server.ts`)
+## 2. 테스트 서버 (`test-server/`)
 
 Vite 플러그인의 `configureServer` 미들웨어로 `/test/` 경로를 정적 파일 처리보다 먼저 받는다.
 
@@ -82,7 +84,9 @@ Vite 플러그인의 `configureServer` 미들웨어로 `/test/` 경로를 정적
   포트(`location.port`)의 `/test/range/`를 요청한다. `server.cors: false`라 응답에
   `Access-Control-Allow-Origin`이 없고 브라우저가 차단한다. 같은 출처 요청에는 CORS 헤더가 필요
   없으므로 다른 경로에 영향이 없다. **함정:** 서버가 반대 주소에서 듣지 않으면 연결 거부로도 같은
-  `RangeNetworkError`가 난다. 서버가 두 주소 모두에서 응답하도록 host를 설정하고, 검증은
+  `RangeNetworkError`가 난다. Vite 기본값 `localhost`는 macOS에서 `[::1]`만 들어 실제로 그렇게
+  된다(2026-10-05 실측). 그래서 `server.host`를 `127.0.0.1`로 고정한다. Chrome은 `localhost`
+  요청을 `127.0.0.1`로도 연결하므로, 요청이 서버에 도착한 뒤 CORS로 차단된다(같은 실측). 검증은
   `/test/_log`로 요청이 서버에 **도착했는지**를 확인한다.
 - **같은 출처의 이점.** 로컬 경로는 같은 출처라 Content-Range를 항상 읽으므로 라이브러리의 정확
   대조 경로를, S3는 Content-Range를 노출하지 않으므로 완화 검증 경로(OVERVIEW 결정 4)를 각각 탄다.
@@ -207,17 +211,21 @@ Vite 플러그인의 `configureServer` 미들웨어로 `/test/` 경로를 정적
 | 54 | 네트워크·CORS | 반대 호스트 `/test/range/` | `RangeNetworkError`, 로그에 요청 도달 |
 | 55 | typed error | 46~54 오류 순차 실행 | 전부 `instanceof` true, `code` 서로 다름 |
 
-## 부록 B. 구현 중 확인할 것
+## 부록 B. 구현 전 확인 결과 (2026-10-05)
 
-설계가 기대고 있지만 아직 실측하지 않은 것. 하나라도 틀리면 해당 절을 고친다.
-
-1. Vite 8의 CORS 기본값과 `server.cors: false`의 실제 효과, 플러그인 미들웨어의 실행 순서.
-2. 개발 서버가 `localhost`와 `127.0.0.1` 양쪽에서 응답하게 하는 host 설정(IPv6 `::1` 해석 포함).
-3. 개발 서버에서 `node_modules/cesium/Build/Cesium/`을 `CESIUM_BASE_URL`로 제공할 수 있는지,
-   cesium 사전 번들링 시간.
-4. Cesium 1.146 내장 기본 토큰으로 World Terrain과 Bing 영상이 모두 뜨는지.
-5. copc.js `Las.Header.parse`가 코드로 만든 LAS 1.4 헤더를 받아들이는지.
-6. 시험항목 22~26의 조건값(Autzen의 Intensity·GpsTime·ReturnNumber·NumberOfReturns 분포).
-7. 시험항목 36의 SoFi 확대 위치.
-8. DevTools Threads와 `page.workers()`에 사용자 Worker 파일명이 보이는지(시험항목 5).
-9. 테스트베드 화면 기준의 시험항목 30·31 수치.
+1. Vite 8.3.2: `configureServer`에서 직접 등록한 미들웨어가 정적 처리보다 먼저 실행된다.
+   `server.cors: false`면 cross-origin 요청에 CORS 헤더가 붙지 않아 브라우저가 차단한다.
+2. 기본 host `localhost`는 macOS에서 `[::1]`만 듣는다 → `127.0.0.1`로 고정(2절).
+3. `CESIUM_BASE_URL = '/node_modules/cesium/Build/Cesium/'`로 Cesium Worker·Assets가 제공된다.
+   사전 번들링을 포함해 첫 로드가 수 초.
+4. 1.146 기본 토큰으로 World Terrain과 Bing 영상이 모두 뜬다(경고 배너 표시).
+5. 코드로 만든 LAS 1.4(686 B, 375번지 `LASF_Projection/2112`)를 라이브러리가
+   `NotCopcError`로 거부한다.
+6. Autzen 상위 두 레벨 131,060점: Classification 5 51%·2 37%·9 4.3%·6 2.7%, Intensity 중앙값
+   6,144, GpsTime 245,370~249,784(중앙값 247,557), ReturnNumber>1 19%, NumberOfReturns>1 47.5%.
+7. SoFi 하위 페이지 111개는 모두 깊이 4(한 변 78.6 m). 첫 페이지 `4-3-3-1` 중심
+   (-118.3415, 33.95051). SoFi도 수직 좌표계를 선언한다.
+8. 사용자 Worker는 `/src/custom-worker.ts?worker_file&type=module`로 보인다. 라이브러리 기본
+   Worker는 `blob:` URL이고, Cesium 지형 Worker 2개가 같은 목록에 섞인다 → 시험항목 3·4는
+   `blob:`만 센다.
+9. 1280×800 지구본에서 Autzen 초기 화면: 요청 10회, 5.94 MB, 병합 절약 9회.
