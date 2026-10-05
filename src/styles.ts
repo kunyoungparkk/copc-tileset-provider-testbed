@@ -33,9 +33,12 @@ export const STYLES = {
 
 export type StyleId = keyof typeof STYLES;
 
-export function applyStyle(provider: COPCTilesetProvider, id: StyleId): void {
+/** Applies a style to the open provider and records it as the one in effect. */
+export function setStyle(probe: { provider: COPCTilesetProvider | undefined; style: StyleId }, id: StyleId): void {
+  const provider = probe.provider;
   // A destroyed provider's tileset throws on every access (Review Focus 2).
-  if (provider.isDestroyed()) return;
+  if (provider === undefined || provider.isDestroyed()) return;
   const definition = STYLES[id];
   provider.tileset.style = 'json' in definition ? new Cesium3DTileStyle(definition.json) : undefined;
+  probe.style = id;
 }

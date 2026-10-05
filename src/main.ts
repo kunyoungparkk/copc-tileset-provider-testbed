@@ -4,7 +4,7 @@ import { ITEMS } from './items.ts';
 import { attachPicker, renderControls, renderError, renderGuide, renderItemList, section, startStatsPanel } from './panels.ts';
 import { createProbe, describeError, type Testbed } from './probe.ts';
 import { commonActions, type Ctx, ITEM_ACTIONS } from './scenarios.ts';
-import { applyStyle, type StyleId } from './styles.ts';
+import { setStyle, type StyleId } from './styles.ts';
 
 const token: unknown = import.meta.env.VITE_CESIUM_ION_TOKEN;
 // Only when set: an empty string would replace the default token Cesium ships
@@ -37,8 +37,9 @@ attachPicker(section(side, '클릭 위치'), widget.scene, probe);
 const ctx: Ctx = { widget, probe, panel };
 
 async function run(id: string): Promise<void> {
+  // A button rendered before its action retired itself (item 49) is a no-op.
   const action = probe.actions.get(id);
-  if (action === undefined) throw new Error(`no action ${id}`);
+  if (action === undefined) return;
   try {
     await action.run();
   } catch (error) {
@@ -59,12 +60,20 @@ function refresh(): void {
 
 for (const id of item?.actions ?? []) probe.actions.set(id, ITEM_ACTIONS[id](ctx));
 
+// Cesium's widget catches a render-loop error itself and stops rendering, so
+// it never reaches the page as an uncaught exception. Show it like any other.
+widget.scene.renderError.addEventListener((_scene: Cesium.Scene, error: unknown) => {
+  probe.error = describeError(error);
+  refresh();
+});
+
 const testbed: Testbed = {
   probe,
   stats: () => probe.provider?.stats(),
   run,
   applyStyle: (style) => {
-    if (probe.provider !== undefined) applyStyle(probe.provider, style as StyleId);
+    setStyle(probe, style as StyleId);
+    renderControls(controls, probe, item, (id) => void run(id));
   },
   settle: () => settle(widget.scene, probe.provider),
   frame: async () => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import type { ProviderStats } from 'copc-tileset-provider';
 import type { Page } from 'playwright-core';
 import { isData, type NetLog } from './network.ts';
 
@@ -24,6 +25,7 @@ interface ProbeView {
   pick: { lat: number; lon: number; height: number; onPointCloud: boolean } | undefined;
   errorTable: Array<{ item: number; name: string; code: string | undefined; isCopcError: boolean }>;
   hasProvider: boolean;
+  providersOpened: number;
 }
 
 function probe(page: Page): Promise<ProbeView> {
@@ -38,6 +40,7 @@ function probe(page: Page): Promise<ProbeView> {
       pick: p.pick,
       errorTable: p.errorTable,
       hasProvider: p.provider !== undefined,
+      providersOpened: p.providersOpened,
     };
   });
 }
@@ -48,6 +51,21 @@ const runAction = (page: Page, action: string): Promise<void> =>
   page.evaluate((id) => window.__testbed.run(id), action);
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const dataRequests = (net: NetLog, part: string) => net.requests.filter((r) => isData(r.url) && r.url.includes(part));
+
+/**
+ * Resolves once `read()` exceeds `before`. For criteria that only need a
+ * number to move ("more bytes after zooming in"): waiting for every tile to
+ * load instead ties the verdict to how fast the network is, and at a lower
+ * screen-space error that load can outlast any fixed deadline.
+ */
+async function grows(page: Page, read: (s: ProviderStats) => number, before: number, what: string, timeoutMs = 60_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (read(await stats(page)) > before) return;
+    await wait(500);
+  }
+  assert.fail(`${what} after ${timeoutMs / 1000} s`);
+}
 
 /** The scenario opened a provider and every visible tile has loaded. */
 async function loaded(page: Page): Promise<ProbeView> {
@@ -127,10 +145,12 @@ export const CHECKS: Record<number, Check> = {
     failedWith(page, 'CrsNotRegisteredError', 'crs-not-registered', "registerCrs(2992, '<proj4 definition>')", 'https://epsg.io/2992'),
   49: async ({ page }) => {
     await failedWith(page, 'CrsNotRegisteredError', 'crs-not-registered');
-    await runAction(page, 'fixCrs');
+    // A double click must not open a second point cloud on top of the first.
+    await page.evaluate(() => Promise.all([window.__testbed.run('fixCrs'), window.__testbed.run('fixCrs')]));
     const view = await probe(page);
     assert.equal(view.error, undefined);
     assert.ok(view.hasProvider, 'nothing opened after registerCrs');
+    assert.equal(view.providersOpened, 1, 'the fix opened more than one provider');
     await settle(page);
     assert.equal((await probe(page)).tileFailures, 0);
   },
@@ -194,6 +214,10 @@ export const CHECKS: Record<number, Check> = {
     });
     assert.ok(styled > VISIBLE, `styled ${styled}`);
     assert.ok(restored < VISIBLE / 5, `restored ${restored}`);
+    // Pressing any other control must leave the select showing the style in effect.
+    await page.evaluate(() => window.__testbed.applyStyle('ground'));
+    await runAction(page, 'zoomIn');
+    assert.equal(await page.locator('#side select').inputValue(), 'ground', 'the style select fell out of sync');
   },
   38: styleCheck('ground'),
   39: styleCheck('noVegetation'),
@@ -271,8 +295,7 @@ export const CHECKS: Record<number, Check> = {
     await wait(5000);
     assert.equal((await stats(page)).range.requests, idle.range.requests, 'requests while the camera was still');
     await runAction(page, 'zoomIn');
-    await settle(page);
-    assert.ok((await stats(page)).range.requests > idle.range.requests, 'no requests after zooming in');
+    await grows(page, (s) => s.range.requests, idle.range.requests, 'no requests after zooming in');
   },
   31: async ({ page }) => {
     await loaded(page);
@@ -295,21 +318,18 @@ export const CHECKS: Record<number, Check> = {
     await loaded(page);
     const before = (await stats(page)).range.bytesRequested;
     await runAction(page, 'zoomIn');
-    await settle(page);
-    assert.ok((await stats(page)).range.bytesRequested > before, 'no more bytes after zooming in');
+    await grows(page, (s) => s.range.bytesRequested, before, 'no more bytes after zooming in');
   },
   35: async ({ page }) => {
     await loaded(page);
     const before = (await stats(page)).range.bytesRequested;
     await runAction(page, 'msse4');
-    await settle(page);
-    assert.ok((await stats(page)).range.bytesRequested > before, 'no more bytes at maximumScreenSpaceError 4');
+    await grows(page, (s) => s.range.bytesRequested, before, 'no more bytes at maximumScreenSpaceError 4');
   },
   36: async ({ page }) => {
     await loaded(page);
     await runAction(page, 'sofiSubPage');
-    await settle(page);
-    assert.ok((await stats(page)).hierarchyPagesExpanded > 0, 'no hierarchy sub-page was expanded');
+    await grows(page, (s) => s.hierarchyPagesExpanded, 0, 'no hierarchy sub-page was expanded');
   },
   3: async ({ page }) => {
     await loaded(page);

@@ -1,17 +1,42 @@
 import type { Scene } from 'cesium';
 import type { COPCTilesetProvider } from 'copc-tileset-provider';
 
-/** Resolves after `count` rendered frames. */
-export function waitFrames(scene: Scene, count: number): Promise<void> {
-  return new Promise((resolve) => {
-    let left = count;
-    const remove = scene.postRender.addEventListener(() => {
-      left -= 1;
-      if (left <= 0) {
-        remove();
+/**
+ * Calls `onFrame` after each rendered frame until it returns true. Rejects as
+ * soon as Cesium stops rendering — its widget halts the loop on a render
+ * error, so no frame would ever come again — or after `timeoutMs`, so a caller
+ * is never left waiting on a loop that has ended.
+ */
+function untilFrame(scene: Scene, timeoutMs: number, onFrame: () => boolean): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = (): void => {
+      clearTimeout(timer);
+      removeFrame();
+      removeError();
+    };
+    const timer = setTimeout(() => {
+      stop();
+      reject(new Error(`no answer from the render loop in ${timeoutMs} ms`));
+    }, timeoutMs);
+    const removeError = scene.renderError.addEventListener((_scene: Scene, error: unknown) => {
+      stop();
+      reject(new Error(`rendering stopped: ${error instanceof Error ? error.message : String(error)}`));
+    });
+    const removeFrame = scene.postRender.addEventListener(() => {
+      if (onFrame()) {
+        stop();
         resolve();
       }
     });
+  });
+}
+
+/** Resolves after `count` rendered frames. */
+export function waitFrames(scene: Scene, count: number, timeoutMs = 15_000): Promise<void> {
+  let left = count;
+  return untilFrame(scene, timeoutMs, () => {
+    left -= 1;
+    return left <= 0;
   });
 }
 
@@ -26,21 +51,12 @@ export function settle(
   quietFrames = 30,
   timeoutMs = 120_000,
 ): Promise<void> {
-  const started = performance.now();
   let quiet = 0;
-  return new Promise((resolve, reject) => {
-    const remove = scene.postRender.addEventListener(() => {
-      // A destroyed provider's tileset is destroyed too, and touching it throws.
-      const tilesetDone = provider === undefined || provider.isDestroyed() || provider.tileset.tilesLoaded;
-      quiet = tilesetDone && scene.globe.tilesLoaded ? quiet + 1 : 0;
-      if (quiet >= quietFrames) {
-        remove();
-        resolve();
-      } else if (performance.now() - started > timeoutMs) {
-        remove();
-        reject(new Error(`not settled after ${timeoutMs} ms`));
-      }
-    });
+  return untilFrame(scene, timeoutMs, () => {
+    // A destroyed provider's tileset is destroyed too, and touching it throws.
+    const tilesetDone = provider === undefined || provider.isDestroyed() || provider.tileset.tilesLoaded;
+    quiet = tilesetDone && scene.globe.tilesLoaded ? quiet + 1 : 0;
+    return quiet >= quietFrames;
   });
 }
 

@@ -10,6 +10,7 @@ const option = (flag: string): string | undefined => {
   return index >= 0 ? args[index + 1] : undefined;
 };
 const runs = Number(option('--runs') ?? 1);
+const CHECK_TIMEOUT_MS = 240_000;
 const only = option('--items')?.split(',').map(Number);
 const host = option('--host');
 
@@ -58,7 +59,14 @@ try {
             { timeout: 30_000 },
           );
         }
-        await CHECKS[item.no]!({ page: page!, net: net!, base });
+        // A page that stops answering must cost one ✗, not the whole run.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          CHECKS[item.no]!({ page: page!, net: net!, base }),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`no verdict in ${CHECK_TIMEOUT_MS / 1000} s`)), CHECK_TIMEOUT_MS);
+          }),
+        ]).finally(() => clearTimeout(timer));
         if (net !== undefined && net.pageErrors.length > 0) {
           throw new Error(`uncaught in page: ${net.pageErrors.join(' | ')}`);
         }

@@ -1,4 +1,5 @@
 import { CopcTilesetError, type COPCTilesetProvider, type ProviderStats, type RangeStats } from 'copc-tileset-provider';
+import type { StyleId } from './styles.ts';
 
 export interface CaughtError {
   readonly name: string;
@@ -25,6 +26,8 @@ export interface Probe {
   readonly item: number;
   status: 'running' | 'ready' | 'failed';
   provider: COPCTilesetProvider | undefined;
+  /** Providers opened on this page; more than one means one was stacked on another (item 49). */
+  providersOpened: number;
   /** stats().range the moment fromUrl resolved, before any tile was asked for (items 12, 13). */
   openSnapshot: RangeStats | undefined;
   error: CaughtError | undefined;
@@ -34,6 +37,8 @@ export interface Probe {
   fetchCalls: number;
   tileFailures: number;
   pick: PickResult | undefined;
+  /** The style in effect, so every control that shows one shows the same. */
+  style: StyleId;
   readonly actions: Map<string, Action>;
 }
 
@@ -42,12 +47,14 @@ export function createProbe(item: number): Probe {
     item,
     status: 'running',
     provider: undefined,
+    providersOpened: 0,
     openSnapshot: undefined,
     error: undefined,
     errorTable: [],
     fetchCalls: 0,
     tileFailures: 0,
     pick: undefined,
+    style: 'none',
     actions: new Map(),
   };
 }

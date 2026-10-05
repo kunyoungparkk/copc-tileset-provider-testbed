@@ -1,7 +1,7 @@
 import * as Cesium from 'cesium';
 import type { Item } from './items.ts';
 import type { Probe } from './probe.ts';
-import { applyStyle, type StyleId, STYLES } from './styles.ts';
+import { setStyle, type StyleId, STYLES } from './styles.ts';
 
 function paragraph(text: string, className?: string): HTMLParagraphElement {
   const element = document.createElement('p');
@@ -91,14 +91,16 @@ export function renderControls(element: HTMLElement, probe: Probe, item: Item | 
     option.textContent = definition.label;
     select.append(option);
   }
-  select.onchange = () => applyStyle(provider, select.value as StyleId);
+  // Rebuilt after every action, so it has to start from the style in effect.
+  select.value = probe.style;
+  select.onchange = () => setStyle(probe, select.value as StyleId);
   const itemStyle = item?.style;
   if (itemStyle !== undefined) {
     const button = document.createElement('button');
     button.textContent = `이 항목의 스타일 적용: ${STYLES[itemStyle].label}`;
     button.onclick = () => {
+      setStyle(probe, itemStyle);
       select.value = itemStyle;
-      applyStyle(provider, itemStyle);
     };
     buttons.append(button);
   }

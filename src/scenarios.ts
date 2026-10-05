@@ -81,6 +81,7 @@ export async function openProvider(ctx: Ctx, o: OpenOptions): Promise<COPCTilese
   const provider = await COPCTilesetProvider.fromUrl(o.url ?? dataset.url, options);
   probe.openSnapshot = provider.stats().range;
   probe.provider = provider;
+  probe.providersOpened += 1;
   provider.tileset.tileFailed.addEventListener(() => {
     probe.tileFailures += 1;
   });
@@ -202,14 +203,23 @@ export const crsFix: Scenario = async (ctx) => {
   definition.rows = 3;
   definition.value = AUTZEN.proj4;
   ctx.panel.append(label, definition);
-  ctx.probe.actions.set('fixCrs', {
+  const fix: Action = {
     label: 'registerCrs 실행 후 다시 열기',
     run: async () => {
-      COPCTilesetProvider.registerCrs(AUTZEN.epsg, definition.value.trim());
-      ctx.probe.error = undefined;
-      await openProvider(ctx, { register: false });
+      // Gone before the first await, so a second click finds nothing to run
+      // and cannot open a second point cloud on top of the first.
+      ctx.probe.actions.delete('fixCrs');
+      try {
+        COPCTilesetProvider.registerCrs(AUTZEN.epsg, definition.value.trim());
+        ctx.probe.error = undefined;
+        await openProvider(ctx, { register: false });
+      } catch (error) {
+        ctx.probe.actions.set('fixCrs', fix);
+        throw error;
+      }
     },
-  });
+  };
+  ctx.probe.actions.set('fixCrs', fix);
 };
 
 const TABLE: ReadonlyArray<readonly [number, FailureId]> = [
