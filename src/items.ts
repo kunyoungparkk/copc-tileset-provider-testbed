@@ -1,6 +1,6 @@
 import spec from '../docs/feature-spec.json';
 import { local, PATHS, SOFI } from './datasets.ts';
-import { abortOpen, crsFix, errorTable, fail, guideOnly, type ItemActionId, open, type Scenario } from './scenarios.ts';
+import { abortOpen, crsFix, errorTable, fail, geoidCompare, guideOnly, type ItemActionId, open, type Scenario } from './scenarios.ts';
 import type { StyleId } from './styles.ts';
 
 export interface Item {
@@ -21,6 +21,23 @@ export interface Item {
 type Definition = Pick<Item, 'guide' | 'scenario' | 'actions' | 'style'>;
 
 const DEFINITIONS: Record<number, Definition> = {
+  1: {
+    guide: '터미널: npm ls copc-tileset-provider → copc-tileset-provider@0.11.1 (npm 레지스트리에서 설치됨).',
+    scenario: guideOnly,
+  },
+  2: {
+    guide: 'VS Code로 src/try-types.ts를 열고 옵션 객체 { } 안에서 Ctrl+Space(맥 ⌃Space) → 옵션 이름과 설명이 뜬다.',
+    scenario: guideOnly,
+  },
+  8: {
+    guide: '낮은 측면 시점에서 점군 가장자리의 길·경계가 위성영상(지형)의 길과 그대로 이어진다. "geoidHeight 없이 다시 열기"를 누르면 점군이 약 23 m 떠서 가장자리 아래 지형이 어긋나 보인다.',
+    scenario: geoidCompare,
+    actions: ['reopenWithoutGeoid'],
+  },
+  17: {
+    guide: 'DevTools › Performance에서 기록 후 새로고침 → Worker 스레드 트랙에 wasm 함수가 보이고 Main 트랙에는 없다.',
+    scenario: open(),
+  },
   46: {
     guide: '오류 패널: InvalidSourceUrlError, 메시지에 new URL(…, location.href)로 바꾸는 코드.',
     scenario: fail('relativeUrl'),
@@ -237,6 +254,8 @@ const DEFINITIONS: Record<number, Definition> = {
   },
 };
 
-const PENDING: Definition = { guide: '아직 준비되지 않은 항목입니다.', scenario: guideOnly };
-
-export const ITEMS: readonly Item[] = spec.items.map((entry) => ({ ...entry, ...(DEFINITIONS[entry.no] ?? PENDING) }));
+export const ITEMS: readonly Item[] = spec.items.map((entry) => {
+  const definition = DEFINITIONS[entry.no];
+  if (definition === undefined) throw new Error(`item ${entry.no} has no definition`);
+  return { ...entry, ...definition };
+});

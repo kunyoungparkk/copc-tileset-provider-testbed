@@ -46,6 +46,12 @@ export const abortOpen: Scenario = async () => {
   await opening;
 };
 
+/** Item 8: ?geoid=none reopens the same side view without the correction, to compare. */
+export const geoidCompare: Scenario = async (ctx) => {
+  const without = new URLSearchParams(location.search).get('geoid') === 'none';
+  await openProvider(ctx, { camera: 'side', geoidHeight: without ? null : undefined });
+};
+
 export async function openProvider(ctx: Ctx, o: OpenOptions): Promise<COPCTilesetProvider> {
   const { widget, probe } = ctx;
   const dataset = o.dataset ?? AUTZEN;
@@ -88,10 +94,15 @@ function frame(camera: Cesium.Camera, provider: COPCTilesetProvider, view: 'obli
     camera.flyTo({ destination: provider.extent, duration: 0 });
     return;
   }
-  const pitch = view === 'side' ? -10 : -35;
-  camera.flyToBoundingSphere(provider.tileset.boundingSphere, {
+  // 'side' sits low at the cloud's edge, looking almost level, so item 8's
+  // 23 m geoid offset shows as a gap between cloud and terrain; from the
+  // oblique view that frames the whole file it is lost in a kilometre of scene.
+  const sphere = provider.tileset.boundingSphere;
+  const pitch = view === 'side' ? -4 : -35;
+  const range = view === 'side' ? sphere.radius * 1.1 : 0;
+  camera.flyToBoundingSphere(sphere, {
     duration: 0,
-    offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(30), Cesium.Math.toRadians(pitch), 0),
+    offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(30), Cesium.Math.toRadians(pitch), range),
   });
 }
 
@@ -133,6 +144,14 @@ export const ITEM_ACTIONS = {
         destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
         orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
       });
+    },
+  }),
+  reopenWithoutGeoid: (): Action => ({
+    label: 'geoidHeight 없이 다시 열기',
+    run: () => {
+      const url = new URL(location.href);
+      url.searchParams.set('geoid', 'none');
+      location.href = url.href;
     },
   }),
 } satisfies Record<string, (ctx: Ctx) => Action>;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import type { Page } from 'playwright-core';
 import { isData, type NetLog } from './network.ts';
 
@@ -102,13 +103,24 @@ async function serverLog(base: string): Promise<LogEntry[]> {
   return (await fetch(new URL('/test/_log', base))).json() as Promise<LogEntry[]>;
 }
 
-export const PAGELESS = new Set<number>();
+export const PAGELESS = new Set([1]);
 /** Judged by a person; verify/ lists them at the end of every run. */
-export const MANUAL: Record<number, string> = {};
+export const MANUAL: Record<number, string> = {
+  2: 'VS Code에서 src/try-types.ts의 옵션 자동완성',
+  8: '측면 시점에서 점군 바닥이 지형에 붙는지, geoidHeight 없이 다시 열면 떠 있는지',
+  17: 'Performance 기록에서 LAZ 해제가 Worker 스레드에서 실행되는지',
+};
 /** Automated, with a part only an eye can judge. */
 export const ALSO_LOOK: Record<number, string> = { 20: '점군이 위성영상의 Autzen 경기장과 겹치는지' };
 
 export const CHECKS: Record<number, Check> = {
+  1: async () => {
+    const output = execFileSync('npm', ['ls', 'copc-tileset-provider', '--json'], {
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+    });
+    assert.equal(JSON.parse(output).dependencies['copc-tileset-provider'].version, '0.11.1');
+  },
   46: ({ page }) => failedWith(page, 'InvalidSourceUrlError', 'invalid-source-url', 'new URL('),
   47: ({ page }) => failedWith(page, 'NotCopcError', 'not-copc', 'pdal translate'),
   48: ({ page }) =>
