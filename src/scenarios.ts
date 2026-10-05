@@ -1,6 +1,6 @@
 import * as Cesium from 'cesium';
 import { browserPort, COPCTilesetProvider, type COPCTilesetProviderOptions } from 'copc-tileset-provider';
-import { AUTZEN, type Dataset } from './datasets.ts';
+import { AUTZEN, type Dataset, local, PATHS, SOFI } from './datasets.ts';
 import type { Action, Probe } from './probe.ts';
 
 export interface Ctx {
@@ -115,6 +115,39 @@ export function commonActions(ctx: Ctx): Record<string, Action> {
 }
 
 /** Actions only some items offer, by id; items.ts lists them per item. */
-export const ITEM_ACTIONS = {} satisfies Record<string, (ctx: Ctx) => Action>;
+export const ITEM_ACTIONS = {
+  msse4: (ctx: Ctx): Action => ({
+    label: 'maximumScreenSpaceError 16 → 4',
+    run: () => {
+      // The option fromUrl takes is passed straight to this field, so changing
+      // it here at the same viewpoint is the same knob (docs/design.md §3).
+      const provider = ctx.probe.provider;
+      if (provider !== undefined && !provider.isDestroyed()) provider.tileset.maximumScreenSpaceError = 4;
+    },
+  }),
+  sofiSubPage: (ctx: Ctx): Action => ({
+    label: '하위 페이지 위치로 이동',
+    run: () => {
+      const { lon, lat, height } = SOFI.subPage;
+      ctx.widget.camera.setView({
+        destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
+        orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+      });
+    },
+  }),
+} satisfies Record<string, (ctx: Ctx) => Action>;
 
 export type ItemActionId = keyof typeof ITEM_ACTIONS;
+
+/** The failing calls behind items 33 and 46-54, shared with item 55's table. */
+export const FAILURES = {
+  missing: () => COPCTilesetProvider.fromUrl(local(PATHS.missing)),
+} as const;
+
+export type FailureId = keyof typeof FAILURES;
+
+export function fail(id: FailureId): Scenario {
+  return async () => {
+    await FAILURES[id]();
+  };
+}

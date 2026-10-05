@@ -1,6 +1,6 @@
 import spec from '../docs/feature-spec.json';
-import { SOFI } from './datasets.ts';
-import { abortOpen, guideOnly, type ItemActionId, open, type Scenario } from './scenarios.ts';
+import { local, PATHS, SOFI } from './datasets.ts';
+import { abortOpen, fail, guideOnly, type ItemActionId, open, type Scenario } from './scenarios.ts';
 import type { StyleId } from './styles.ts';
 
 export interface Item {
@@ -21,6 +21,44 @@ export interface Item {
 type Definition = Pick<Item, 'guide' | 'scenario' | 'actions' | 'style'>;
 
 const DEFINITIONS: Record<number, Definition> = {
+  27: {
+    guide: 'Network에서 copc.laz 요청을 모두 선택 → 요청마다 Range 헤더, 응답은 모두 206.',
+    scenario: open(),
+  },
+  28: {
+    guide: 'S3 응답 헤더에 Access-Control-Expose-Headers가 없다. 그래도 점군이 표시된다 (위치를 확인하지 않는 완화 검증).',
+    scenario: open(),
+  },
+  30: {
+    guide: 'stats 현재 전송량이 8.1 MB(파일의 10%) 미만. 가만히 두면 요청 수가 고정되고, "확대"를 누르면 늘어난다.',
+    scenario: open(),
+  },
+  31: {
+    guide: 'stats 패널 "병합 절약"이 0보다 크다.',
+    scenario: open(),
+  },
+  32: {
+    guide: '터미널 서버 로그에 503 (first attempt)가 찍히고, stats 재시도가 0보다 크며, 점군은 정상 표시.',
+    scenario: open({ url: local(PATHS.flaky) }),
+  },
+  33: {
+    guide: 'Network에 missing.copc.laz 요청이 1회뿐이고 오류 패널에 RangeRequestFailedError.',
+    scenario: fail('missing'),
+  },
+  34: {
+    guide: '"확대"(또는 마우스 휠)로 가까이 갈수록 점이 촘촘해지고 stats 전송량이 늘어난다.',
+    scenario: open(),
+  },
+  35: {
+    guide: '"maximumScreenSpaceError 16 → 4"를 누르면 같은 시점에서 타일이 더 로드되어 전송량이 늘어난다.',
+    scenario: open(),
+    actions: ['msse4'],
+  },
+  36: {
+    guide: '"하위 페이지 위치로 이동"을 누르면 stats의 hierarchy 페이지가 0에서 늘어난다.',
+    scenario: open({ dataset: SOFI }),
+    actions: ['sofiSubPage'],
+  },
   3: {
     guide: 'DevTools › Sources › Threads(또는 Page 트리)에서 blob: Worker 4개. 이름 있는 Worker 2개는 Cesium 지형 처리용.',
     scenario: open(),

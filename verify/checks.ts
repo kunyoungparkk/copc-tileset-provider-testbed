@@ -69,6 +69,70 @@ export const MANUAL: Record<number, string> = {};
 export const ALSO_LOOK: Record<number, string> = { 20: '점군이 위성영상의 Autzen 경기장과 겹치는지' };
 
 export const CHECKS: Record<number, Check> = {
+  27: async ({ page, net }) => {
+    await loaded(page);
+    const requests = dataRequests(net, 'autzen');
+    assert.ok(requests.length > 3, `${requests.length} requests`);
+    assert.ok(requests.every((request) => request.range?.startsWith('bytes=')), 'a data request without Range');
+    const statuses = net.responses.filter((response) => isData(response.url)).map((response) => response.status);
+    assert.ok(statuses.every((status) => status === 206), statuses.join(','));
+  },
+  28: async ({ page, net }) => {
+    await loaded(page);
+    const fromS3 = net.responses.filter((response) => isData(response.url) && response.url.startsWith('https://s3.amazonaws.com/'));
+    assert.ok(fromS3.length > 0, 'nothing came from S3');
+    for (const response of fromS3) {
+      const exposed = (response.headers['access-control-expose-headers'] ?? '').toLowerCase();
+      assert.ok(!exposed.includes('content-range'), 'S3 now exposes Content-Range; the item no longer shows the relaxed path');
+    }
+  },
+  30: async ({ page }) => {
+    await loaded(page);
+    const idle = await stats(page);
+    assert.ok(idle.range.bytesRequested < AUTZEN_BYTES / 10, `${idle.range.bytesRequested} bytes`);
+    await wait(5000);
+    assert.equal((await stats(page)).range.requests, idle.range.requests, 'requests while the camera was still');
+    await runAction(page, 'zoomIn');
+    await settle(page);
+    assert.ok((await stats(page)).range.requests > idle.range.requests, 'no requests after zooming in');
+  },
+  31: async ({ page }) => {
+    await loaded(page);
+    const s = await stats(page);
+    assert.ok(s.range.requestsSaved > 0);
+    console.log(`      실측: 요청 ${s.range.requests}회, ${(s.range.bytesRequested / 1e6).toFixed(2)} MB, 병합 절약 ${s.range.requestsSaved}회`);
+  },
+  32: async ({ page }) => {
+    const view = await loaded(page);
+    assert.ok((await stats(page)).range.retries > 0, 'no retries');
+    assert.equal(view.tileFailures, 0);
+  },
+  33: async ({ page, net }) => {
+    const { error } = await probe(page);
+    assert.equal(error?.code, 'range-request-failed');
+    await wait(2000);
+    assert.equal(dataRequests(net, 'missing.copc.laz').length, 1);
+  },
+  34: async ({ page }) => {
+    await loaded(page);
+    const before = (await stats(page)).range.bytesRequested;
+    await runAction(page, 'zoomIn');
+    await settle(page);
+    assert.ok((await stats(page)).range.bytesRequested > before, 'no more bytes after zooming in');
+  },
+  35: async ({ page }) => {
+    await loaded(page);
+    const before = (await stats(page)).range.bytesRequested;
+    await runAction(page, 'msse4');
+    await settle(page);
+    assert.ok((await stats(page)).range.bytesRequested > before, 'no more bytes at maximumScreenSpaceError 4');
+  },
+  36: async ({ page }) => {
+    await loaded(page);
+    await runAction(page, 'sofiSubPage');
+    await settle(page);
+    assert.ok((await stats(page)).hierarchyPagesExpanded > 0, 'no hierarchy sub-page was expanded');
+  },
   3: async ({ page }) => {
     await loaded(page);
     assert.equal(blobWorkers(page), 4);
