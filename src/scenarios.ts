@@ -1,7 +1,7 @@
 import * as Cesium from 'cesium';
 import { browserPort, COPCTilesetProvider, type COPCTilesetProviderOptions } from 'copc-tileset-provider';
-import { AUTZEN, type Dataset, local, PATHS, SOFI } from './datasets.ts';
-import type { Action, Probe } from './probe.ts';
+import { AUTZEN, type Dataset, local, otherHost, PATHS, SOFI } from './datasets.ts';
+import { type Action, describeError, type Probe } from './probe.ts';
 
 export interface Ctx {
   readonly widget: Cesium.CesiumWidget;
@@ -139,9 +139,27 @@ export const ITEM_ACTIONS = {
 
 export type ItemActionId = keyof typeof ITEM_ACTIONS;
 
-/** The failing calls behind items 33 and 46-54, shared with item 55's table. */
+/**
+ * The failing calls behind items 33 and 46-54, shared with item 55's table.
+ * Item 55 runs them in this order on one page, and the coordinate-system
+ * registry lives as long as the page: unregisteredCrs must come before the
+ * two that register EPSG:2992.
+ */
 export const FAILURES = {
+  relativeUrl: () => COPCTilesetProvider.fromUrl('./autzen.copc.laz'),
+  notCopc: () => COPCTilesetProvider.fromUrl(local(PATHS.notCopc)),
+  unregisteredCrs: () => COPCTilesetProvider.fromUrl(AUTZEN.url, { geoidHeight: AUTZEN.geoidHeight }),
+  gridShift: () => {
+    COPCTilesetProvider.registerCrs(AUTZEN.epsg, `${AUTZEN.proj4} +nadgrids=@conus`);
+    return COPCTilesetProvider.fromUrl(AUTZEN.url, { geoidHeight: AUTZEN.geoidHeight });
+  },
+  nanGeoid: () => {
+    COPCTilesetProvider.registerCrs(AUTZEN.epsg, AUTZEN.proj4);
+    return COPCTilesetProvider.fromUrl(AUTZEN.url, { geoidHeight: Number.NaN });
+  },
+  noRange: () => COPCTilesetProvider.fromUrl(local(PATHS.noRange)),
   missing: () => COPCTilesetProvider.fromUrl(local(PATHS.missing)),
+  noCors: () => COPCTilesetProvider.fromUrl(otherHost(PATHS.range)),
 } as const;
 
 export type FailureId = keyof typeof FAILURES;
@@ -151,3 +169,49 @@ export function fail(id: FailureId): Scenario {
     await FAILURES[id]();
   };
 }
+
+/** Item 49: item 48's failure, then the fix its message names, on the same page. */
+export const crsFix: Scenario = async (ctx) => {
+  try {
+    await FAILURES.unregisteredCrs();
+  } catch (error) {
+    ctx.probe.error = describeError(error);
+  }
+  const label = document.createElement('p');
+  label.textContent = 'registerCrs(2992, …)에 넣을 proj4 정의 (epsg.io/2992에서 가져온 값)';
+  const definition = document.createElement('textarea');
+  definition.rows = 3;
+  definition.value = AUTZEN.proj4;
+  ctx.panel.append(label, definition);
+  ctx.probe.actions.set('fixCrs', {
+    label: 'registerCrs 실행 후 다시 열기',
+    run: async () => {
+      COPCTilesetProvider.registerCrs(AUTZEN.epsg, definition.value.trim());
+      ctx.probe.error = undefined;
+      await openProvider(ctx, { register: false });
+    },
+  });
+};
+
+const TABLE: ReadonlyArray<readonly [number, FailureId]> = [
+  [46, 'relativeUrl'],
+  [47, 'notCopc'],
+  [48, 'unregisteredCrs'],
+  [50, 'gridShift'],
+  [51, 'nanGeoid'],
+  [52, 'noRange'],
+  [53, 'missing'],
+  [54, 'noCors'],
+];
+
+/** Item 55: every error scenario on one page, caught by one instanceof. */
+export const errorTable: Scenario = async ({ probe }) => {
+  for (const [item, id] of TABLE) {
+    try {
+      await FAILURES[id]();
+      probe.errorTable.push({ item, name: '(오류 없음)', code: undefined, message: 'the call succeeded', isCopcError: false });
+    } catch (error) {
+      probe.errorTable.push({ item, ...describeError(error) });
+    }
+  }
+};

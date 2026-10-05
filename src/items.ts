@@ -1,6 +1,6 @@
 import spec from '../docs/feature-spec.json';
 import { local, PATHS, SOFI } from './datasets.ts';
-import { abortOpen, fail, guideOnly, type ItemActionId, open, type Scenario } from './scenarios.ts';
+import { abortOpen, crsFix, errorTable, fail, guideOnly, type ItemActionId, open, type Scenario } from './scenarios.ts';
 import type { StyleId } from './styles.ts';
 
 export interface Item {
@@ -21,6 +21,46 @@ export interface Item {
 type Definition = Pick<Item, 'guide' | 'scenario' | 'actions' | 'style'>;
 
 const DEFINITIONS: Record<number, Definition> = {
+  46: {
+    guide: '오류 패널: InvalidSourceUrlError, 메시지에 new URL(…, location.href)로 바꾸는 코드.',
+    scenario: fail('relativeUrl'),
+  },
+  47: {
+    guide: '오류 패널: NotCopcError — 375번지 레코드가 LASF_Projection/2112라는 설명과 pdal translate 명령.',
+    scenario: fail('notCopc'),
+  },
+  48: {
+    guide: "오류 패널: CrsNotRegisteredError, 메시지에 EPSG:2992, registerCrs(2992, '<proj4 definition>'), https://epsg.io/2992.",
+    scenario: fail('unregisteredCrs'),
+  },
+  49: {
+    guide: '48번과 같은 오류가 난 뒤, 입력창의 정의로 "registerCrs 실행 후 다시 열기" → 오류가 사라지고 점군이 표시된다.',
+    scenario: crsFix,
+  },
+  50: {
+    guide: '오류 패널: CrsDefinitionUnusableError (+nadgrids 격자 이동은 Worker에 전달할 수 없음).',
+    scenario: fail('gridShift'),
+  },
+  51: {
+    guide: '오류 패널: CrsGeoidHeightNotFiniteError.',
+    scenario: fail('nanGeoid'),
+  },
+  52: {
+    guide: '오류 패널: RangeUnsupportedError (HTTP 200). Network의 no-range 요청 전송량이 81 MB보다 훨씬 작고, 터미널 로그에 (client closed).',
+    scenario: fail('noRange'),
+  },
+  53: {
+    guide: '오류 패널: RangeRequestFailedError, 메시지에 HTTP 404와 URL·권한 확인 안내.',
+    scenario: fail('missing'),
+  },
+  54: {
+    guide: '오류 패널: RangeNetworkError. Console에 CORS 차단 메시지, 터미널 로그에 반대쪽 주소(localhost/127.0.0.1)로 온 요청.',
+    scenario: fail('noCors'),
+  },
+  55: {
+    guide: '오류 패널의 표: 46~54번 오류 8가지가 모두 instanceof CopcTilesetError = true이고 code가 서로 다르다.',
+    scenario: errorTable,
+  },
   15: {
     guide: 'scene.primitives.add(provider) 후 지구본에 점군이 나타난다.',
     scenario: open(),

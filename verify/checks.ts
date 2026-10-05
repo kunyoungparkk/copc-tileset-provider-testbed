@@ -81,6 +81,27 @@ function styleCheck(style: string): Check {
   };
 }
 
+async function failedWith(page: Page, name: string, code: string, ...phrases: string[]): Promise<void> {
+  const { error } = await probe(page);
+  assert.ok(error !== undefined, 'no error was caught');
+  assert.equal(error.name, name);
+  assert.equal(error.code, code);
+  assert.equal(error.isCopcError, true);
+  for (const phrase of phrases) assert.ok(error.message.includes(phrase), `message lacks ${JSON.stringify(phrase)}`);
+}
+
+interface LogEntry {
+  host: string;
+  path: string;
+  status: number;
+  bytesSent: number;
+  aborted: boolean;
+}
+
+async function serverLog(base: string): Promise<LogEntry[]> {
+  return (await fetch(new URL('/test/_log', base))).json() as Promise<LogEntry[]>;
+}
+
 export const PAGELESS = new Set<number>();
 /** Judged by a person; verify/ lists them at the end of every run. */
 export const MANUAL: Record<number, string> = {};
@@ -88,6 +109,42 @@ export const MANUAL: Record<number, string> = {};
 export const ALSO_LOOK: Record<number, string> = { 20: '점군이 위성영상의 Autzen 경기장과 겹치는지' };
 
 export const CHECKS: Record<number, Check> = {
+  46: ({ page }) => failedWith(page, 'InvalidSourceUrlError', 'invalid-source-url', 'new URL('),
+  47: ({ page }) => failedWith(page, 'NotCopcError', 'not-copc', 'pdal translate'),
+  48: ({ page }) =>
+    failedWith(page, 'CrsNotRegisteredError', 'crs-not-registered', "registerCrs(2992, '<proj4 definition>')", 'https://epsg.io/2992'),
+  49: async ({ page }) => {
+    await failedWith(page, 'CrsNotRegisteredError', 'crs-not-registered');
+    await runAction(page, 'fixCrs');
+    const view = await probe(page);
+    assert.equal(view.error, undefined);
+    assert.ok(view.hasProvider, 'nothing opened after registerCrs');
+    await settle(page);
+    assert.equal((await probe(page)).tileFailures, 0);
+  },
+  50: ({ page }) => failedWith(page, 'CrsDefinitionUnusableError', 'crs-definition-unusable'),
+  51: ({ page }) => failedWith(page, 'CrsGeoidHeightNotFiniteError', 'crs-geoid-height-not-finite'),
+  52: async ({ page, base }) => {
+    await failedWith(page, 'RangeUnsupportedError', 'range-unsupported', 'HTTP 200');
+    await wait(1500);
+    const entry = (await serverLog(base)).findLast((candidate) => candidate.path === '/test/no-range/autzen.copc.laz');
+    assert.ok(entry?.aborted, 'the 200 relay was not cut short');
+    assert.ok(entry.bytesSent < AUTZEN_BYTES, `${entry.bytesSent} bytes relayed`);
+  },
+  53: ({ page }) => failedWith(page, 'RangeRequestFailedError', 'range-request-failed', 'HTTP 404'),
+  54: async ({ page, base }) => {
+    await failedWith(page, 'RangeNetworkError', 'range-network', 'Access-Control-Allow-Origin');
+    const served = new URL(base);
+    const other = `${served.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${served.port}`;
+    const reached = (await serverLog(base)).some((entry) => entry.host === other && entry.path === '/test/range/autzen.copc.laz');
+    assert.ok(reached, `no request from ${other} reached the server: refused for the wrong reason`);
+  },
+  55: async ({ page }) => {
+    const { errorTable } = await probe(page);
+    assert.equal(errorTable.length, 8);
+    assert.ok(errorTable.every((row) => row.isCopcError), JSON.stringify(errorTable));
+    assert.equal(new Set(errorTable.map((row) => row.code)).size, 8, 'codes are not all distinct');
+  },
   15: async ({ page }) => {
     await loaded(page);
     const change = await page.evaluate(async () => {
