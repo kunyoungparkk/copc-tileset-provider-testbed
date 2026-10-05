@@ -37,6 +37,15 @@ export function open(options: OpenOptions = {}): Scenario {
   };
 }
 
+/** Item 14: cancelled in the same tick as the call, so the outcome never depends on timing. */
+export const abortOpen: Scenario = async () => {
+  COPCTilesetProvider.registerCrs(AUTZEN.epsg, AUTZEN.proj4);
+  const controller = new AbortController();
+  const opening = COPCTilesetProvider.fromUrl(AUTZEN.url, { geoidHeight: AUTZEN.geoidHeight, signal: controller.signal });
+  controller.abort();
+  await opening;
+};
+
 export async function openProvider(ctx: Ctx, o: OpenOptions): Promise<COPCTilesetProvider> {
   const { widget, probe } = ctx;
   const dataset = o.dataset ?? AUTZEN;

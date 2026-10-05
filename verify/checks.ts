@@ -57,13 +57,76 @@ async function loaded(page: Page): Promise<ProbeView> {
   return probe(page);
 }
 
+/** The library's own Workers come from blob: URLs; Cesium's terrain Workers have file names. */
+function blobWorkers(page: Page): number {
+  return page.workers().filter((worker) => worker.url().startsWith('blob:')).length;
+}
+
 export const PAGELESS = new Set<number>();
 /** Judged by a person; verify/ lists them at the end of every run. */
 export const MANUAL: Record<number, string> = {};
 /** Automated, with a part only an eye can judge. */
-export const ALSO_LOOK: Record<number, string> = {};
+export const ALSO_LOOK: Record<number, string> = { 20: '점군이 위성영상의 Autzen 경기장과 겹치는지' };
 
 export const CHECKS: Record<number, Check> = {
+  3: async ({ page }) => {
+    await loaded(page);
+    assert.equal(blobWorkers(page), 4);
+  },
+  4: async ({ page }) => {
+    await loaded(page);
+    assert.equal(blobWorkers(page), 2);
+  },
+  5: async ({ page }) => {
+    const view = await loaded(page);
+    assert.ok(page.workers().some((worker) => worker.url().includes('custom-worker')), 'no custom-worker Worker');
+    assert.equal(blobWorkers(page), 0, 'the bundled Worker was spawned as well');
+    assert.equal(view.tileFailures, 0);
+  },
+  7: async ({ page }) => {
+    const view = await loaded(page);
+    assert.equal(view.error, undefined);
+    assert.equal(view.tileFailures, 0);
+  },
+  9: async ({ page, net }) => {
+    await loaded(page);
+    assert.ok(
+      net.console.some((message) => message.type === 'warning' && message.text.includes('EPSG:6360')),
+      'no warning naming EPSG:6360',
+    );
+  },
+  13: async ({ page }) => {
+    const { openSnapshot } = await loaded(page);
+    assert.ok(openSnapshot !== undefined, 'no snapshot at open');
+    assert.equal(openSnapshot.requests, 3);
+    assert.ok(openSnapshot.bytesRequested <= 100_000, `${openSnapshot.bytesRequested} bytes`);
+  },
+  14: async ({ page, net }) => {
+    const { error } = await probe(page);
+    assert.equal(error?.name, 'AbortError');
+    await wait(2000);
+    const requests = dataRequests(net, 'autzen').length;
+    assert.ok(requests <= 1, `${requests} requests after the abort`);
+  },
+  16: async ({ page }) => {
+    await loaded(page);
+    assert.ok(await page.evaluate(() => window.__testbed.cameraInExtent()), 'camera is outside provider.extent');
+  },
+  19: async ({ page }) => {
+    const view = await loaded(page);
+    assert.equal(view.tileFailures, 0);
+  },
+  20: async ({ page }) => {
+    await loaded(page);
+    const centre = await page.evaluate(() => window.__testbed.extentCentre());
+    assert.ok(Math.abs(centre.lat - 44.0587) < 0.02 && Math.abs(centre.lon + 123.0687) < 0.02, JSON.stringify(centre));
+  },
+  29: async ({ page }) => {
+    const view = await loaded(page);
+    const s = await stats(page);
+    assert.ok(view.fetchCalls > 0, 'the fetch option was never called');
+    assert.equal(view.fetchCalls, s.range.requests);
+  },
   6: async ({ page }) => {
     const view = await loaded(page);
     assert.equal(view.error, undefined);

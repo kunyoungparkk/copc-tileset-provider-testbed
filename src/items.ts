@@ -1,5 +1,6 @@
 import spec from '../docs/feature-spec.json';
-import { guideOnly, type ItemActionId, open, type Scenario } from './scenarios.ts';
+import { SOFI } from './datasets.ts';
+import { abortOpen, guideOnly, type ItemActionId, open, type Scenario } from './scenarios.ts';
 import type { StyleId } from './styles.ts';
 
 export interface Item {
@@ -20,6 +21,50 @@ export interface Item {
 type Definition = Pick<Item, 'guide' | 'scenario' | 'actions' | 'style'>;
 
 const DEFINITIONS: Record<number, Definition> = {
+  3: {
+    guide: 'DevTools › Sources › Threads(또는 Page 트리)에서 blob: Worker 4개. 이름 있는 Worker 2개는 Cesium 지형 처리용.',
+    scenario: open(),
+  },
+  4: {
+    guide: 'Threads에서 blob: Worker 2개 (workerPoolSize: 2).',
+    scenario: open({ workerPoolSize: 2 }),
+  },
+  5: {
+    guide: 'Threads에 custom-worker.ts Worker가 보이고 blob: Worker는 없으며 점군이 표시된다. 코드: src/custom-worker.ts 한 줄.',
+    scenario: open({ customWorker: true }),
+  },
+  7: {
+    guide: 'SoFi 점군이 회색으로 표시되면 통과 (registerCrs(32611, …) 후 열기). 콘솔의 수직 좌표계 경고는 이 파일이 수직계를 선언하기 때문.',
+    scenario: open({ dataset: SOFI }),
+  },
+  9: {
+    guide: 'DevTools › Console의 경고: EPSG:6360, 데이터 중심 위·경도, geoidHeight 보정 방법.',
+    scenario: open({ geoidHeight: null }),
+  },
+  13: {
+    guide: 'stats 패널 "열기 직후": 요청 3회, 약 88 KB (2.0 GB 파일).',
+    scenario: open({ dataset: SOFI }),
+  },
+  14: {
+    guide: '오류 패널에 AbortError. Network에 이후 요청이 없다 (첫 요청은 취소됨으로 보일 수 있음).',
+    scenario: abortOpen,
+  },
+  16: {
+    guide: '카메라가 provider.extent로 이동해 데이터 범위를 내려다본다.',
+    scenario: open({ camera: 'extent' }),
+  },
+  19: {
+    guide: 'SoFi(포인트 포맷 6, 색상 없음)가 Cesium 기본 회색으로 표시되고 타일 실패가 0.',
+    scenario: open({ dataset: SOFI }),
+  },
+  20: {
+    guide: '점군이 위성영상의 Autzen 경기장(미국 오리건주 유진) 위에 정확히 겹친다.',
+    scenario: open(),
+  },
+  29: {
+    guide: 'stats 패널 "fetch 옵션 호출" 횟수가 "현재 요청" 횟수와 같다.',
+    scenario: open({ countFetch: true }),
+  },
   6: {
     guide: '오류 패널이 비어 있고 Autzen 점군이 표시되면 통과. registerCrs(2992, …)를 먼저 호출한 뒤 열었다.',
     scenario: open(),
