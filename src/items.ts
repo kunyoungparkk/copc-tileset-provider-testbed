@@ -21,6 +21,70 @@ export interface Item {
 type Definition = Pick<Item, 'guide' | 'scenario' | 'actions' | 'style'>;
 
 const DEFINITIONS: Record<number, Definition> = {
+  15: {
+    guide: 'scene.primitives.add(provider) 후 지구본에 점군이 나타난다.',
+    scenario: open(),
+  },
+  21: {
+    guide: '스타일 없음 상태에서 점들이 파일의 원본 RGB로 다양하게 칠해져 있다.',
+    scenario: open(),
+  },
+  22: {
+    guide: '"이 항목의 스타일 적용"을 누르면 건물 점만 남는다. 식: ${Classification} === 6',
+    scenario: open(),
+    style: 'buildings',
+  },
+  23: {
+    guide: '"이 항목의 스타일 적용" → 반사 강도 상위 절반만 남는다. 식: ${Intensity} > 6144',
+    scenario: open(),
+    style: 'intensity',
+  },
+  24: {
+    guide: '"이 항목의 스타일 적용" → 비행 경로 절반만 남는다. 식: ${GpsTime} > 247557',
+    scenario: open(),
+    style: 'gpsTime',
+  },
+  25: {
+    guide: '"이 항목의 스타일 적용" → 두 번째 이후 반사점(19%)만 남는다. 식: ${ReturnNumber} > 1',
+    scenario: open(),
+    style: 'laterReturns',
+  },
+  26: {
+    guide: '"이 항목의 스타일 적용" → 다중 반사 펄스의 점(47.5%)만 남는다. 식: ${NumberOfReturns} > 1',
+    scenario: open(),
+    style: 'multiReturn',
+  },
+  37: {
+    guide: '"이 항목의 스타일 적용" → 지면 갈색·식생 초록·건물 붉은색·물 파랑. 선택 상자에서 "스타일 없음"으로 되돌린다.',
+    scenario: open(),
+    style: 'byClass',
+  },
+  38: {
+    guide: '"이 항목의 스타일 적용" → 지면(Classification 2)만 남는다.',
+    scenario: open(),
+    style: 'ground',
+  },
+  39: {
+    guide: '"이 항목의 스타일 적용" → 식생(Classification 3~5)이 사라진다.',
+    scenario: open(),
+    style: 'noVegetation',
+  },
+  40: {
+    guide: '선택 상자로 스타일을 여러 번 바꿔도 stats 요청 수가 그대로다 (셰이더에서 평가).',
+    scenario: open(),
+  },
+  41: {
+    guide: '점군을 클릭 → 클릭 위치 패널에 위도·경도·높이와 "대상 점군".',
+    scenario: open(),
+  },
+  44: {
+    guide: '"destroy() 호출"을 두 번 누른다 → 점군이 사라지고 두 번째에도 오류 패널이 비어 있다.',
+    scenario: open(),
+  },
+  45: {
+    guide: '"destroy() 호출" 후 Threads의 blob: Worker가 사라지고, "확대"를 눌러도 Network에 copc.laz 요청이 없다.',
+    scenario: open(),
+  },
   27: {
     guide: 'Network에서 copc.laz 요청을 모두 선택 → 요청마다 Range 헤더, 응답은 모두 206.',
     scenario: open(),

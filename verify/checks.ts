@@ -62,6 +62,25 @@ function blobWorkers(page: Page): number {
   return page.workers().filter((worker) => worker.url().startsWith('blob:')).length;
 }
 
+/** Fraction of the canvas that changed when a style was applied. */
+async function styleChange(page: Page, style: string): Promise<number> {
+  await loaded(page);
+  return page.evaluate(async (id) => {
+    const t = window.__testbed;
+    const before = await t.frame();
+    t.applyStyle(id);
+    await t.settle();
+    return t.changed(before, await t.frame());
+  }, style);
+}
+
+function styleCheck(style: string): Check {
+  return async ({ page }) => {
+    const change = await styleChange(page, style);
+    assert.ok(change > VISIBLE, `only ${(change * 100).toFixed(2)}% of the canvas changed`);
+  };
+}
+
 export const PAGELESS = new Set<number>();
 /** Judged by a person; verify/ lists them at the end of every run. */
 export const MANUAL: Record<number, string> = {};
@@ -69,6 +88,96 @@ export const MANUAL: Record<number, string> = {};
 export const ALSO_LOOK: Record<number, string> = { 20: '점군이 위성영상의 Autzen 경기장과 겹치는지' };
 
 export const CHECKS: Record<number, Check> = {
+  15: async ({ page }) => {
+    await loaded(page);
+    const change = await page.evaluate(async () => {
+      const t = window.__testbed;
+      const hidden = await t.hiddenFrame();
+      return t.changed(hidden, await t.frame());
+    });
+    assert.ok(change > VISIBLE, `the point cloud covers ${(change * 100).toFixed(2)}% of the canvas`);
+  },
+  21: async ({ page }) => {
+    await loaded(page);
+    const colours = await page.evaluate(async () => {
+      const t = window.__testbed;
+      const hidden = await t.hiddenFrame();
+      return t.colours(await t.frame(), hidden);
+    });
+    assert.ok(colours >= 64, `${colours} distinct colours`);
+  },
+  22: styleCheck('buildings'),
+  23: styleCheck('intensity'),
+  24: styleCheck('gpsTime'),
+  25: styleCheck('laterReturns'),
+  26: styleCheck('multiReturn'),
+  37: async ({ page }) => {
+    await loaded(page);
+    const [styled, restored] = await page.evaluate(async () => {
+      const t = window.__testbed;
+      const original = await t.frame();
+      t.applyStyle('byClass');
+      await t.settle();
+      const styledChange = t.changed(original, await t.frame());
+      t.applyStyle('none');
+      await t.settle();
+      return [styledChange, t.changed(original, await t.frame())];
+    });
+    assert.ok(styled > VISIBLE, `styled ${styled}`);
+    assert.ok(restored < VISIBLE / 5, `restored ${restored}`);
+  },
+  38: styleCheck('ground'),
+  39: styleCheck('noVegetation'),
+  40: async ({ page }) => {
+    await loaded(page);
+    const before = (await stats(page)).range.requests;
+    for (const style of ['byClass', 'ground', 'intensity', 'none']) {
+      await page.evaluate((id) => window.__testbed.applyStyle(id), style);
+      await settle(page);
+    }
+    assert.equal((await stats(page)).range.requests, before);
+  },
+  41: async ({ page }) => {
+    await loaded(page);
+    const box = (await page.locator('#globe canvas').boundingBox())!;
+    const offsets = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24], [48, 48], [-48, -48], [48, -48], [-48, 48]];
+    for (const [dx, dy] of offsets) {
+      await page.mouse.click(box.x + box.width / 2 + dx!, box.y + box.height / 2 + dy!);
+      await wait(300);
+      const { pick } = await probe(page);
+      if (pick?.onPointCloud) {
+        assert.ok(Math.abs(pick.lat - 44.06) < 0.05 && Math.abs(pick.lon + 123.07) < 0.05, JSON.stringify(pick));
+        return;
+      }
+    }
+    assert.fail('no click landed on the point cloud');
+  },
+  44: async ({ page }) => {
+    await loaded(page);
+    const change = await page.evaluate(async () => {
+      const t = window.__testbed;
+      const before = await t.frame();
+      await t.run('destroy');
+      const after = await t.frame();
+      await t.run('destroy');
+      // Review Focus 2: whatever else a judge presses afterwards must not throw.
+      await t.run('zoomIn');
+      t.applyStyle('byClass');
+      return t.changed(before, after);
+    });
+    assert.ok(change > VISIBLE, 'the point cloud did not disappear');
+    assert.equal((await probe(page)).error, undefined, 'an action after destroy() failed');
+  },
+  45: async ({ page, net }) => {
+    await loaded(page);
+    await runAction(page, 'destroy');
+    for (let i = 0; i < 50 && blobWorkers(page) > 0; i += 1) await wait(100);
+    assert.equal(blobWorkers(page), 0, 'Workers still alive');
+    const count = dataRequests(net, 'autzen').length;
+    await runAction(page, 'zoomIn');
+    await wait(3000);
+    assert.equal(dataRequests(net, 'autzen').length, count, 'requests after destroy()');
+  },
   27: async ({ page, net }) => {
     await loaded(page);
     const requests = dataRequests(net, 'autzen');
