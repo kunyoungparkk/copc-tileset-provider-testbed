@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { testServer } from './test-server/plugin.ts';
 
 export default defineConfig({
   server: {
@@ -16,4 +17,5 @@ export default defineConfig({
     // reloads a page mid-scenario to swap in a freshly optimised dependency.
     include: ['cesium', 'copc-tileset-provider', 'copc-tileset-provider/worker'],
   },
+  plugins: [testServer()],
 });
