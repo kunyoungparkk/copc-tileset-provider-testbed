@@ -28,7 +28,7 @@ export const SOFI = {
 
 export type Dataset = typeof AUTZEN | typeof SOFI;
 
-/** This page load's id on the flaky route, so its first attempts fail afresh on every run (item 32). */
+/** This page load's id on the flaky route, so its first attempts fail afresh on every run (item 27). */
 export const SESSION = crypto.randomUUID();
 
 export const PATHS = {
@@ -39,12 +39,12 @@ export const PATHS = {
   missing: '/test/range/missing.copc.laz',
 } as const;
 
-/** An absolute URL on this dev server; fromUrl refuses relative ones (item 46). */
+/** An absolute URL on this dev server; fromUrl refuses relative ones (item 41). */
 export function local(path: string): string {
   return new URL(path, location.href).href;
 }
 
-/** The same dev server under its other loopback name: cross-origin, and answered without CORS (item 54). */
+/** The same dev server under its other loopback name: cross-origin, and answered without CORS (item 48). */
 export function otherHost(path: string): string {
   const url = new URL(path, location.href);
   url.hostname = url.hostname === 'localhost' ? '127.0.0.1' : 'localhost';

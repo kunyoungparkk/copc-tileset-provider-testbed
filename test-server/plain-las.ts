@@ -1,5 +1,5 @@
 /**
- * A file that is valid LAS 1.4 and is not COPC, for item 47.
+ * A file that is valid LAS 1.4 and is not COPC, for item 42.
  *
  * The library checks the first 589 bytes in this order (src/copc/header.ts in
  * copc-tileset-provider): the LAS header parses, its length is 375, and the

@@ -11,7 +11,7 @@ const RELAYED_HEADERS = ['content-range', 'content-length', 'content-type', 'acc
 
 export interface LogEntry {
   readonly at: string;
-  /** The Host header, which tells item 54's cross-origin request apart from same-origin ones. */
+  /** The Host header, which tells item 48's cross-origin request apart from same-origin ones. */
   readonly host: string;
   readonly path: string;
   readonly range: string;
@@ -117,7 +117,7 @@ export function testServer(): Plugin {
 
 async function relay(req: IncomingMessage, res: ServerResponse, entry: LogEntry, forwardRange: boolean): Promise<void> {
   const upstream = new AbortController();
-  // The library cancels a 200 body as soon as it sees the status (item 52).
+  // The library cancels a 200 body as soon as it sees the status (item 47).
   // Stop pulling from S3 the moment the client goes, rather than relay 81 MB to nobody.
   res.on('close', () => upstream.abort());
   const range = req.headers.range;

@@ -3,13 +3,13 @@ import { testServer } from './test-server/plugin.ts';
 
 export default defineConfig({
   server: {
-    // Not Vite's default `localhost`, which on macOS binds only [::1]. Item 54
+    // Not Vite's default `localhost`, which on macOS binds only [::1]. Item 48
     // requests this server under its other loopback name and must be refused
     // by CORS, not by a closed port (docs/design.md §2).
     host: '127.0.0.1',
     open: true,
     // No CORS headers anywhere: every request the page makes here is
-    // same-origin and needs none, and item 54's cross-origin one must fail.
+    // same-origin and needs none, and item 48's cross-origin one must fail.
     cors: false,
   },
   optimizeDeps: {

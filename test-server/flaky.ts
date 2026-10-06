@@ -1,6 +1,6 @@
 /**
  * Remembers which Range values each page load has asked the flaky route for
- * (item 32). The session is part of the path, so every page load starts with
+ * (item 27). The session is part of the path, so every page load starts with
  * nothing seen and its first attempts fail again — without it, a second run
  * would find every range already seen and never exercise a retry.
  */

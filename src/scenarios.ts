@@ -6,7 +6,7 @@ import { type Action, describeError, type Probe } from './probe.ts';
 export interface Ctx {
   readonly widget: Cesium.CesiumWidget;
   readonly probe: Probe;
-  /** Space a scenario may fill with controls of its own (item 49). */
+  /** Space a scenario may fill with controls of its own (item 44). */
   readonly panel: HTMLElement;
 }
 
@@ -37,7 +37,7 @@ export function open(options: OpenOptions = {}): Scenario {
   };
 }
 
-/** Item 14: cancelled in the same tick as the call, so the outcome never depends on timing. */
+/** Item 13: cancelled in the same tick as the call, so the outcome never depends on timing. */
 export const abortOpen: Scenario = async () => {
   COPCTilesetProvider.registerCrs(AUTZEN.epsg, AUTZEN.proj4);
   const controller = new AbortController();
@@ -46,7 +46,13 @@ export const abortOpen: Scenario = async () => {
   await opening;
 };
 
-/** Item 8: ?geoid=none reopens the same side view without the correction, to compare. */
+/** Item 6: Autzen under EPSG:2992, or SoFi under EPSG:32611 when reopened with ?dataset=sofi. */
+export const crsPair: Scenario = async (ctx) => {
+  const sofi = new URLSearchParams(location.search).get('dataset') === 'sofi';
+  await openProvider(ctx, { dataset: sofi ? SOFI : AUTZEN });
+};
+
+/** Item 7: ?geoid=none reopens the same side view without the correction, to compare. */
 export const geoidCompare: Scenario = async (ctx) => {
   const without = new URLSearchParams(location.search).get('geoid') === 'none';
   await openProvider(ctx, { camera: 'side', geoidHeight: without ? null : undefined });
@@ -95,7 +101,7 @@ function frame(camera: Cesium.Camera, provider: COPCTilesetProvider, view: 'obli
     camera.flyTo({ destination: provider.extent, duration: 0 });
     return;
   }
-  // 'side' sits low at the cloud's edge, looking almost level, so item 8's
+  // 'side' sits low at the cloud's edge, looking almost level, so item 7's
   // 23 m geoid offset shows as a gap between cloud and terrain; from the
   // oblique view that frames the whole file it is lost in a kilometre of scene.
   const sphere = provider.tileset.boundingSphere;
@@ -147,6 +153,18 @@ export const ITEM_ACTIONS = {
       });
     },
   }),
+  switchDataset: (): Action => {
+    const sofi = new URLSearchParams(location.search).get('dataset') === 'sofi';
+    return {
+      label: sofi ? 'Autzen으로 다시 열기' : 'SoFi로 다시 열기',
+      run: () => {
+        const url = new URL(location.href);
+        if (sofi) url.searchParams.delete('dataset');
+        else url.searchParams.set('dataset', 'sofi');
+        location.href = url.href;
+      },
+    };
+  },
   reopenWithoutGeoid: (): Action => ({
     label: 'geoidHeight 없이 다시 열기',
     run: () => {
@@ -160,8 +178,8 @@ export const ITEM_ACTIONS = {
 export type ItemActionId = keyof typeof ITEM_ACTIONS;
 
 /**
- * The failing calls behind items 33 and 46-54, shared with item 55's table.
- * Item 55 runs them in this order on one page, and the coordinate-system
+ * The failing calls behind items 28 and 41-48, shared with item 49's table.
+ * Item 49 runs them in this order on one page, and the coordinate-system
  * registry lives as long as the page: unregisteredCrs must come before the
  * two that register EPSG:2992.
  */
@@ -190,7 +208,7 @@ export function fail(id: FailureId): Scenario {
   };
 }
 
-/** Item 49: item 48's failure, then the fix its message names, on the same page. */
+/** Item 44: item 43's failure, then the fix its message names, on the same page. */
 export const crsFix: Scenario = async (ctx) => {
   try {
     await FAILURES.unregisteredCrs();
@@ -223,17 +241,17 @@ export const crsFix: Scenario = async (ctx) => {
 };
 
 const TABLE: ReadonlyArray<readonly [number, FailureId]> = [
-  [46, 'relativeUrl'],
-  [47, 'notCopc'],
-  [48, 'unregisteredCrs'],
-  [50, 'gridShift'],
-  [51, 'nanGeoid'],
-  [52, 'noRange'],
-  [53, 'missing'],
-  [54, 'noCors'],
+  [41, 'relativeUrl'],
+  [42, 'notCopc'],
+  [43, 'unregisteredCrs'],
+  [45, 'gridShift'],
+  [46, 'nanGeoid'],
+  [47, 'noRange'],
+  [28, 'missing'],
+  [48, 'noCors'],
 ];
 
-/** Item 55: every error scenario on one page, caught by one instanceof. */
+/** Item 49: every error scenario on one page, caught by one instanceof. */
 export const errorTable: Scenario = async ({ probe }) => {
   for (const [item, id] of TABLE) {
     try {

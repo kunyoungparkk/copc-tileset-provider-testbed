@@ -24,14 +24,14 @@ if (only === undefined) {
 }
 
 // Pre-flight (docs/design.md §5): S3 is reachable, and Autzen is the file items
-// 12 and 30 were measured against. A changed ETag does not stop the run, but
+// 11 and 25 were measured against. A changed ETag does not stop the run, but
 // those byte counts then need measuring again.
 const AUTZEN_ETAG = '"dbb36ebb301306feb94c5e313524492c-10"';
 const head = await fetch('https://s3.amazonaws.com/hobu-lidar/autzen-classified.copc.laz', { headers: { range: 'bytes=0-0' } });
 await head.arrayBuffer();
 if (head.status !== 206) throw new Error(`S3 answered ${head.status} for Autzen`);
 if (head.headers.get('etag') !== AUTZEN_ETAG) {
-  console.warn(`! Autzen의 ETag가 ${head.headers.get('etag')}로 바뀌었습니다. 12번의 바이트 수를 다시 재야 합니다.`);
+  console.warn(`! Autzen의 ETag가 ${head.headers.get('etag')}로 바뀌었습니다. 11번의 바이트 수를 다시 재야 합니다.`);
 }
 
 const server = await createServer({ server: { open: false }, logLevel: 'warn' });

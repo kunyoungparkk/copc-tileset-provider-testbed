@@ -37,7 +37,7 @@ attachPicker(section(side, '클릭 위치'), widget.scene, probe);
 const ctx: Ctx = { widget, probe, panel };
 
 async function run(id: string): Promise<void> {
-  // A button rendered before its action retired itself (item 49) is a no-op.
+  // A button rendered before its action retired itself (item 44) is a no-op.
   const action = probe.actions.get(id);
   if (action === undefined) return;
   try {

@@ -26,14 +26,14 @@ export interface Probe {
   readonly item: number;
   status: 'running' | 'ready' | 'failed';
   provider: COPCTilesetProvider | undefined;
-  /** Providers opened on this page; more than one means one was stacked on another (item 49). */
+  /** Providers opened on this page; more than one means one was stacked on another (item 44). */
   providersOpened: number;
-  /** stats().range the moment fromUrl resolved, before any tile was asked for (items 12, 13). */
+  /** stats().range the moment fromUrl resolved, before any tile was asked for (items 11, 12). */
   openSnapshot: RangeStats | undefined;
   error: CaughtError | undefined;
-  /** Item 55: one row per error scenario it ran. */
+  /** Item 49: one row per error scenario it ran. */
   readonly errorTable: Array<CaughtError & { readonly item: number }>;
-  /** Calls through the fetch option, when the scenario passed one (item 29). */
+  /** Calls through the fetch option, when the scenario passed one (item 24). */
   fetchCalls: number;
   tileFailures: number;
   pick: PickResult | undefined;

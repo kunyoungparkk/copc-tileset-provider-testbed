@@ -1,5 +1,5 @@
 {
-  "source": "2026 오픈소스 개발자대회_기능명세서_676_점군영.docx (submitted 2026-10-05)",
+  "source": "2026 오픈소스 개발자대회_기능명세서_676_점군영.docx (written 2026-10-05; items 6+7, 22-26 and 33+53 merged 2026-10-06)",
   "items": [
     {
       "no": 1,
@@ -41,346 +41,304 @@
       "major": "좌표계",
       "middle": "좌표계 등록",
       "minor": "좌표계 등록(registerCrs)",
-      "text": "registerCrs(2992, Oregon Statewide Lambert proj4 정의) 호출 후 Autzen(EPSG:2992)을 열 수 있음"
+      "text": "registerCrs(2992, Oregon Statewide Lambert proj4 정의) 호출 후 Autzen(EPSG:2992)을, registerCrs(32611, WGS 84 / UTM zone 11N proj4 정의) 호출 후 SoFi(EPSG:32611)를 열 수 있음"
     },
     {
       "no": 7,
-      "major": "좌표계",
-      "middle": "좌표계 등록",
-      "minor": "좌표계 등록(registerCrs)",
-      "text": "registerCrs(32611, WGS 84 / UTM zone 11N proj4 정의) 호출 후 SoFi(EPSG:32611)를 열 수 있음"
-    },
-    {
-      "no": 8,
       "major": "좌표계",
       "middle": "높이 보정",
       "minor": "지오이드 높이 보정(geoidHeight)",
       "text": "[Pre-condition] Cesium World Terrain 지형 표시\ngeoidHeight: -23.333으로 Autzen을 열면 점군의 지면이 지형 표면에 맞춰 표시됨\n[Comment] 미지정 시 점군이 지형보다 약 23m 위에 표시되는 것과 비교"
     },
     {
-      "no": 9,
+      "no": 8,
       "major": "좌표계",
       "middle": "높이 보정",
       "minor": "수직 좌표계 선언 파일 경고",
       "text": "geoidHeight 없이 Autzen을 열면 브라우저 콘솔에 수직 좌표계(EPSG:6360), 데이터 중심 위·경도, 보정 방법(geoidHeight 옵션)이 담긴 경고가 출력됨"
     },
     {
-      "no": 10,
+      "no": 9,
       "major": "데이터 로딩",
       "middle": "파일 열기",
       "minor": "URL 한 줄 로딩(fromUrl)",
       "text": "COPCTilesetProvider.fromUrl(url) 한 줄 호출로 provider 객체가 생성됨"
     },
     {
-      "no": 11,
+      "no": 10,
       "major": "데이터 로딩",
       "middle": "파일 열기",
       "minor": "메타데이터 선읽기",
       "text": "파일을 열 때 첫 요청의 Range 헤더가 bytes=0-588임 (LAS 헤더와 COPC info를 한 번에 읽음)\n[Comment] DevTools > Network에서 확인"
     },
     {
-      "no": 12,
+      "no": 11,
       "major": "데이터 로딩",
       "middle": "파일 열기",
       "minor": "메타데이터 선읽기",
       "text": "81MB Autzen을 열 때 Range 요청 3회, 전송량 10,846바이트(약 11KB)만으로 열기가 완료됨\n[Comment] stats().range로 확인"
     },
     {
-      "no": 13,
+      "no": 12,
       "major": "데이터 로딩",
       "middle": "파일 열기",
       "minor": "메타데이터 선읽기",
       "text": "2.0GB SoFi를 열 때 Range 요청 3회, 전송량 약 88KB만으로 열기가 완료됨\n[Comment] stats().range로 확인"
     },
     {
-      "no": 14,
+      "no": 13,
       "major": "데이터 로딩",
       "middle": "파일 열기",
       "minor": "열기 취소(AbortSignal)",
       "text": "fromUrl 호출 직후 AbortController로 취소하면 열기가 AbortError로 중단되고 이후 요청이 발생하지 않음"
     },
     {
-      "no": 15,
+      "no": 14,
       "major": "데이터 로딩",
       "middle": "지구본 표시",
       "minor": "지구본에 추가(primitives.add)",
       "text": "scene.primitives.add(provider) 호출 시 지구본에 점군이 표시됨"
     },
     {
-      "no": 16,
+      "no": 15,
       "major": "데이터 로딩",
       "middle": "지구본 표시",
       "minor": "데이터 범위로 카메라 이동(extent)",
       "text": "camera.flyTo({ destination: provider.extent }) 호출 시 카메라가 데이터 범위로 이동함"
     },
     {
-      "no": 17,
+      "no": 16,
       "major": "데이터 로딩",
       "middle": "LAZ 디코딩",
       "minor": "Web Worker에서 WASM 압축 해제",
       "text": "[Pre-condition] DevTools > Performance 기록 시작\n로딩 중 LAZ 압축 해제(laz-perf WASM)가 메인 스레드가 아닌 Worker 스레드에서 실행됨"
     },
     {
-      "no": 18,
+      "no": 17,
       "major": "데이터 로딩",
       "middle": "LAZ 디코딩",
       "minor": "포인트 포맷 6·7 지원",
       "text": "포인트 포맷 7 파일(Autzen, RGB 포함)을 디코딩해 표시할 수 있음"
     },
     {
-      "no": 19,
+      "no": 18,
       "major": "데이터 로딩",
       "middle": "LAZ 디코딩",
       "minor": "포인트 포맷 6·7 지원",
       "text": "포인트 포맷 6 파일(SoFi, 색상 없음)을 디코딩해 표시할 수 있음\n[Comment] 스타일 미적용 시 Cesium 기본 회색으로 표시"
     },
     {
-      "no": 20,
+      "no": 19,
       "major": "데이터 로딩",
       "middle": "좌표 변환",
       "minor": "등록 좌표계 → WGS84 → ECEF 변환",
       "text": "Autzen 점군이 위성영상의 Autzen 경기장(미국 오리건주 유진) 위치에 겹쳐 표시됨"
     },
     {
-      "no": 21,
+      "no": 20,
       "major": "데이터 로딩",
       "middle": "타일 인코딩",
       "minor": "PNTS 생성(RGB 색상)",
       "text": "스타일을 적용하지 않으면 각 점이 파일의 원본 RGB 색상으로 표시됨"
     },
     {
+      "no": 21,
+      "major": "데이터 로딩",
+      "middle": "타일 인코딩",
+      "minor": "점 속성 batch table",
+      "text": "Classification·Intensity·GpsTime·ReturnNumber·NumberOfReturns 속성을 각각 조건으로 한 show 필터를 적용하면 조건에 맞는 점만 표시됨"
+    },
+    {
       "no": 22,
-      "major": "데이터 로딩",
-      "middle": "타일 인코딩",
-      "minor": "점 속성 batch table",
-      "text": "Classification 속성을 조건으로 한 show 필터를 적용하면 조건에 맞는 점만 표시됨"
-    },
-    {
-      "no": 23,
-      "major": "데이터 로딩",
-      "middle": "타일 인코딩",
-      "minor": "점 속성 batch table",
-      "text": "Intensity 속성을 조건으로 한 show 필터를 적용하면 조건에 맞는 점만 표시됨"
-    },
-    {
-      "no": 24,
-      "major": "데이터 로딩",
-      "middle": "타일 인코딩",
-      "minor": "점 속성 batch table",
-      "text": "GpsTime 속성을 조건으로 한 show 필터를 적용하면 조건에 맞는 점만 표시됨"
-    },
-    {
-      "no": 25,
-      "major": "데이터 로딩",
-      "middle": "타일 인코딩",
-      "minor": "점 속성 batch table",
-      "text": "ReturnNumber 속성을 조건으로 한 show 필터를 적용하면 조건에 맞는 점만 표시됨"
-    },
-    {
-      "no": 26,
-      "major": "데이터 로딩",
-      "middle": "타일 인코딩",
-      "minor": "점 속성 batch table",
-      "text": "NumberOfReturns 속성을 조건으로 한 show 필터를 적용하면 조건에 맞는 점만 표시됨"
-    },
-    {
-      "no": 27,
       "major": "스트리밍 전송",
       "middle": "HTTP Range",
       "minor": "206 Partial Content 응답 검증",
       "text": "모든 데이터 요청에 Range 헤더가 포함되고 응답이 206 Partial Content임\n[Comment] DevTools > Network에서 확인"
     },
     {
-      "no": 28,
+      "no": 23,
       "major": "스트리밍 전송",
       "middle": "HTTP Range",
       "minor": "cross-origin 데이터 로딩",
       "text": "Content-Range 응답 헤더를 노출하지 않는 cross-origin 서버(공개 S3)의 파일을 열어 표시할 수 있음"
     },
     {
-      "no": 29,
+      "no": 24,
       "major": "스트리밍 전송",
       "middle": "HTTP Range",
       "minor": "커스텀 fetch 주입",
       "text": "fetch 옵션으로 넘긴 함수가 모든 Range 요청에 사용됨\n[Comment] 시연 페이지에 표시되는 함수 호출 횟수와 stats().range.requests가 일치"
     },
     {
-      "no": 30,
+      "no": 25,
       "major": "스트리밍 전송",
       "middle": "요청 최적화",
       "minor": "시점에 필요한 노드만 요청",
       "text": "초기 화면(전체 보기) 로딩 완료 시 전송량이 파일 크기(81MB)의 10% 미만이고, 카메라를 움직이지 않으면 추가 요청이 없으며 확대하면 추가 Range 요청이 발생함\n[Comment] 실측: 1920×1080 화면에서 요청 11회, 6.3MB"
     },
     {
-      "no": 31,
+      "no": 26,
       "major": "스트리밍 전송",
       "middle": "요청 최적화",
       "minor": "인접 청크 병합",
       "text": "초기 화면 로딩 후 stats().range.requestsSaved가 0보다 큼 (인접 청크를 하나의 Range 요청으로 병합)\n[Comment] 실측: 요청 11회, 병합으로 절약한 요청 9회"
     },
     {
-      "no": 32,
+      "no": 27,
       "major": "스트리밍 전송",
       "middle": "장애 대응",
       "minor": "일시 오류(5xx) 재시도",
       "text": "[Pre-condition] 시연 저장소 로컬 서버의 '일시 오류' 모드 (각 범위의 첫 요청에 503 응답)\n점군이 정상 표시되고 stats().range.retries가 0보다 큼"
     },
     {
-      "no": 33,
+      "no": 28,
       "major": "스트리밍 전송",
       "middle": "장애 대응",
       "minor": "영구 오류(4xx) 즉시 실패",
-      "text": "존재하지 않는 파일(404 응답)을 열면 재시도 없이 요청 1회 후 실패함\n[Comment] DevTools > Network에서 요청 횟수 확인"
+      "text": "존재하지 않는 파일(404 응답)을 열면 재시도 없이 요청 1회 후 실패하고, RangeRequestFailedError와 함께 URL, 상태 코드 404, URL·권한 확인 안내가 표시됨\n[Comment] DevTools > Network에서 요청 횟수 확인"
     },
     {
-      "no": 34,
+      "no": 29,
       "major": "가시화",
       "middle": "LOD",
       "minor": "카메라 거리 기반 세분화",
       "text": "카메라가 데이터에 가까워질수록 표시되는 점의 밀도가 높아짐"
     },
     {
-      "no": 35,
+      "no": 30,
       "major": "가시화",
       "middle": "LOD",
       "minor": "화질 조절(maximumScreenSpaceError)",
       "text": "같은 시점에서 maximumScreenSpaceError를 16에서 4로 낮추면 더 많은 타일이 로드됨\n[Comment] stats().range.bytesRequested 증가로 확인"
     },
     {
-      "no": 36,
+      "no": 31,
       "major": "가시화",
       "middle": "LOD",
       "minor": "하위 hierarchy 페이지 지연 확장",
       "text": "SoFi에서 카메라를 확대하면 하위 hierarchy 페이지가 추가로 읽혀 세부 타일이 표시됨\n[Comment] stats().hierarchyPagesExpanded 증가로 확인"
     },
     {
-      "no": 37,
+      "no": 32,
       "major": "가시화",
       "middle": "스타일",
       "minor": "속성 기반 색상(color)",
       "text": "Classification별 색상 스타일을 적용하면 지면·식생·건물·물이 서로 다른 색으로 표시되고, 스타일을 해제하면 원본 색상으로 돌아옴"
     },
     {
-      "no": 38,
+      "no": 33,
       "major": "가시화",
       "middle": "스타일",
       "minor": "속성 기반 필터(show)",
       "text": "지면(Classification 2)만 표시하는 필터를 적용할 수 있음"
     },
     {
-      "no": 39,
+      "no": 34,
       "major": "가시화",
       "middle": "스타일",
       "minor": "속성 기반 필터(show)",
       "text": "식생(Classification 3~5)을 제외하고 표시하는 필터를 적용할 수 있음"
     },
     {
-      "no": 40,
+      "no": 35,
       "major": "가시화",
       "middle": "스타일",
       "minor": "GPU 평가(재요청 없음)",
       "text": "스타일을 바꿔도 추가 Range 요청이 발생하지 않음\n[Comment] 스타일 변경 전후 stats().range.requests가 같음"
     },
     {
-      "no": 41,
+      "no": 36,
       "major": "가시화",
       "middle": "피킹",
       "minor": "클릭 위치 좌표 조회(pickPosition)",
       "text": "점군을 클릭하면 클릭 지점의 위도·경도·높이가 표시됨"
     },
     {
-      "no": 42,
+      "no": 37,
       "major": "진단·해제",
       "middle": "통계",
       "minor": "전송·타일 통계",
       "text": "stats()로 전송 통계(요청 수, 전송 바이트, 재시도 수, 병합으로 절약한 요청 수, 낭비 바이트)와 타일 통계(registryEntries, hierarchyPagesExpanded)를 조회할 수 있음"
     },
     {
-      "no": 43,
+      "no": 38,
       "major": "진단·해제",
       "middle": "통계",
       "minor": "자원 예산 통계",
       "text": "stats().budget으로 자원별(rangeBody, decode, hostRequests) 승인·보류·거부 수와 최대 사용량을 조회할 수 있음"
     },
     {
-      "no": 44,
+      "no": 39,
       "major": "진단·해제",
       "middle": "해제",
       "minor": "자원 해제(destroy)",
       "text": "destroy()를 호출하면 점군이 화면에서 사라지고, 다시 호출해도 오류가 발생하지 않음"
     },
     {
-      "no": 45,
+      "no": 40,
       "major": "진단·해제",
       "middle": "해제",
       "minor": "자원 해제(destroy)",
       "text": "destroy() 호출 후 디코딩 Worker가 모두 종료되고, 카메라를 움직여도 Range 요청이 발생하지 않음"
     },
     {
-      "no": 46,
+      "no": 41,
       "major": "오류 처리",
       "middle": "입력 오류",
       "minor": "상대 URL 거부",
       "text": "상대 URL('./autzen.copc.laz')을 지정하면 InvalidSourceUrlError와 절대 URL로 바꾸는 코드가 담긴 메시지가 표시됨"
     },
     {
-      "no": 47,
+      "no": 42,
       "major": "오류 처리",
       "middle": "입력 오류",
       "minor": "COPC가 아닌 파일 거부",
       "text": "COPC가 아닌 파일을 지정하면 NotCopcError와 PDAL 변환 명령(pdal translate) 안내가 표시됨"
     },
     {
-      "no": 48,
+      "no": 43,
       "major": "오류 처리",
       "middle": "좌표계 오류",
       "minor": "미등록 좌표계",
       "text": "등록하지 않은 좌표계의 파일을 열면 CrsNotRegisteredError와 함께 파일에서 추출한 EPSG 코드(2992), 그 코드가 들어간 registerCrs(2992, ...) 호출문, epsg.io 링크가 표시됨"
     },
     {
-      "no": 49,
+      "no": 44,
       "major": "오류 처리",
       "middle": "좌표계 오류",
       "minor": "미등록 좌표계",
       "text": "오류 메시지의 registerCrs 호출문에 proj4 정의를 넣어 실행한 뒤 다시 열면 정상적으로 로딩됨"
     },
     {
-      "no": 50,
+      "no": 45,
       "major": "오류 처리",
       "middle": "좌표계 오류",
       "minor": "사용할 수 없는 proj4 정의",
       "text": "grid-shift(+nadgrids)를 포함한 proj4 정의를 등록하고 열면 CrsDefinitionUnusableError가 표시됨"
     },
     {
-      "no": 51,
+      "no": 46,
       "major": "오류 처리",
       "middle": "좌표계 오류",
       "minor": "잘못된 geoidHeight",
       "text": "geoidHeight에 NaN을 지정하면 CrsGeoidHeightNotFiniteError가 표시됨"
     },
     {
-      "no": 52,
+      "no": 47,
       "major": "오류 처리",
       "middle": "전송 오류",
       "minor": "Range 미지원 서버(200 응답)",
       "text": "[Pre-condition] 시연 저장소 로컬 서버의 'Range 미지원' 모드 (항상 200 응답)\n파일을 열면 RangeUnsupportedError가 표시되고 파일 전체를 내려받지 않음"
     },
     {
-      "no": 53,
-      "major": "오류 처리",
-      "middle": "전송 오류",
-      "minor": "요청 실패(404)",
-      "text": "존재하지 않는 파일(404 응답)을 열면 RangeRequestFailedError와 함께 URL, 상태 코드 404, URL·권한 확인 안내가 표시됨"
-    },
-    {
-      "no": 54,
+      "no": 48,
       "major": "오류 처리",
       "middle": "전송 오류",
       "minor": "네트워크·CORS 실패",
       "text": "[Pre-condition] 시연 저장소 로컬 서버의 'CORS 미허용' 모드\n파일을 열면 RangeNetworkError와 함께 Access-Control-Allow-Origin 설정 안내가 표시됨"
     },
     {
-      "no": 55,
+      "no": 49,
       "major": "오류 처리",
       "middle": "공통",
       "minor": "typed error 계층(CopcTilesetError)",
