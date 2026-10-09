@@ -61,7 +61,7 @@ npm run verify -- --items 11,26
 
 ## 구조
 
-설계는 [`docs/design.md`](docs/design.md), 구현 순서는 [`docs/plan.md`](docs/plan.md)에 있습니다.
+설계는 [`docs/design.md`](docs/design.md)에 있습니다.
 
 ## 라이선스
 
