@@ -14,6 +14,7 @@ export const AUTZEN = {
   // Geoid separation at Autzen (44.0587, -123.0687) from NOAA's NGS geoid
   // service; the library's live demo uses the same value.
   geoidHeight: -23.333,
+  bytes: 81_123_042,
 } as const;
 
 export const SOFI = {
@@ -21,6 +22,7 @@ export const SOFI = {
   url: 'https://s3.amazonaws.com/hobu-lidar/sofi.copc.laz',
   epsg: 32611,
   proj4: '+proj=utm +zone=11 +datum=WGS84 +units=m +no_defs',
+  bytes: 2_029_696_615,
   // Centre of hierarchy sub-page 4-3-3-1, the first of the root page's 111
   // sub-pages (all at depth 4, cubes 78.6 m wide). Measured 2026-10-05.
   subPage: { lon: -118.3415, lat: 33.95051, height: 300 },

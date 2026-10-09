@@ -16,9 +16,15 @@ export interface Item {
   readonly actions?: readonly ItemActionId[];
   /** A style this item is about, offered as its own button. */
   readonly style?: StyleId;
+  /**
+   * Names the state this page load shows. Clicks are compared with the last
+   * click made in a different state, so the click panel reads the height a
+   * spot gained or lost between them (item 7).
+   */
+  readonly clickState?: () => string;
 }
 
-type Definition = Pick<Item, 'guide' | 'scenario' | 'actions' | 'style'>;
+type Definition = Pick<Item, 'guide' | 'scenario' | 'actions' | 'style' | 'clickState'>;
 
 const DEFINITIONS: Record<number, Definition> = {
   1: {
@@ -47,9 +53,10 @@ const DEFINITIONS: Record<number, Definition> = {
     actions: ['switchDataset'],
   },
   7: {
-    guide: '낮은 측면 시점에서 점군 가장자리의 길·경계가 위성영상(지형)의 길과 그대로 이어진다. "geoidHeight 없이 다시 열기"를 누르면 점군이 약 23 m 떠서 가장자리 아래 지형이 어긋나 보인다.',
+    guide: '경기장 오른쪽의 넓은 회색 주차장이나 아래쪽 강물처럼 평평한 곳을 클릭해 높이를 본다. "geoidHeight 없이 다시 열기"를 누르고 같은 곳을 클릭하면 클릭 위치 패널에 "보정 상태보다 +23 m" 안팎이 표시된다. 나무처럼 높낮이가 있는 곳은 값이 흔들린다.',
     scenario: geoidCompare,
-    actions: ['reopenWithoutGeoid'],
+    actions: ['toggleGeoid'],
+    clickState: () => (new URLSearchParams(location.search).get('geoid') === 'none' ? '미보정' : '보정'),
   },
   8: {
     guide: 'DevTools › Console의 경고: EPSG:6360, 데이터 중심 위·경도, geoidHeight 보정 방법.',

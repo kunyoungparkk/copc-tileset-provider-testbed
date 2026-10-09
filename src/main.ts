@@ -5,6 +5,7 @@ import { attachPicker, renderControls, renderError, renderGuide, renderItemList,
 import { createProbe, describeError, type Testbed } from './probe.ts';
 import { commonActions, type Ctx, ITEM_ACTIONS } from './scenarios.ts';
 import { setStyle, type StyleId } from './styles.ts';
+import { countWorkers } from './worker-count.ts';
 
 const token: unknown = import.meta.env.VITE_CESIUM_ION_TOKEN;
 // Only when set: an empty string would replace the default token Cesium ships
@@ -22,6 +23,8 @@ const widget = new Cesium.CesiumWidget('globe', {
 });
 
 const probe = createProbe(item?.no ?? 0);
+// Before any scenario runs, so every decode Worker the library starts is counted.
+countWorkers(probe.workers);
 const side = document.getElementById('side')!;
 renderItemList(document.getElementById('items')!, ITEMS, item?.no);
 renderGuide(section(side, '시험항목'), item);
@@ -32,7 +35,7 @@ startStatsPanel(section(side, 'stats'), widget.scene, probe);
 // A box inside the section, so re-rendering the error keeps the heading.
 const errorBox = document.createElement('div');
 section(side, '오류').append(errorBox);
-attachPicker(section(side, '클릭 위치'), widget.scene, probe);
+attachPicker(section(side, '클릭 위치'), widget.scene, probe, item?.clickState);
 
 const ctx: Ctx = { widget, probe, panel };
 

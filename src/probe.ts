@@ -1,5 +1,6 @@
 import { CopcTilesetError, type COPCTilesetProvider, type ProviderStats, type RangeStats } from 'copc-tileset-provider';
 import type { StyleId } from './styles.ts';
+import type { WorkerCount } from './worker-count.ts';
 
 export interface CaughtError {
   readonly name: string;
@@ -28,6 +29,10 @@ export interface Probe {
   provider: COPCTilesetProvider | undefined;
   /** Providers opened on this page; more than one means one was stacked on another (item 44). */
   providersOpened: number;
+  /** Size of the open file, for the stats panel's share of it read so far (item 25). */
+  fileBytes: number | undefined;
+  /** Live decode Workers, counted by src/worker-count.ts. */
+  readonly workers: WorkerCount;
   /** stats().range the moment fromUrl resolved, before any tile was asked for (items 11, 12). */
   openSnapshot: RangeStats | undefined;
   error: CaughtError | undefined;
@@ -48,6 +53,8 @@ export function createProbe(item: number): Probe {
     status: 'running',
     provider: undefined,
     providersOpened: 0,
+    fileBytes: undefined,
+    workers: { bundled: 0, custom: 0 },
     openSnapshot: undefined,
     error: undefined,
     errorTable: [],

@@ -67,6 +67,11 @@ async function grows(page: Page, read: (s: ProviderStats) => number, before: num
   assert.fail(`${what} after ${timeoutMs / 1000} s`);
 }
 
+/** The text of a side panel, found by its heading. */
+function panel(page: Page, title: string): Promise<string> {
+  return page.locator('#side section', { has: page.locator('h3', { hasText: title }) }).innerText();
+}
+
 /** The scenario opened a provider and every visible tile has loaded. */
 async function loaded(page: Page): Promise<ProbeView> {
   const view = await probe(page);
@@ -125,13 +130,47 @@ export const PAGELESS = new Set([1]);
 /** Judged by a person; verify/ lists them at the end of every run. */
 export const MANUAL: Record<number, string> = {
   2: 'VS Code에서 src/try-types.ts의 옵션 자동완성',
-  7: '측면 시점에서 점군 바닥이 지형에 붙는지, geoidHeight 없이 다시 열면 떠 있는지',
   16: 'Performance 기록에서 LAZ 해제가 Worker 스레드에서 실행되는지',
 };
 /** Automated, with a part only an eye can judge. */
 export const ALSO_LOOK: Record<number, string> = { 19: '점군이 위성영상의 Autzen 경기장과 겹치는지' };
 
 export const CHECKS: Record<number, Check> = {
+  7: async ({ page, base }) => {
+    // The same screen spots, clicked with and without the correction. Both
+    // loads are framed from one pose, and these spots are flat ground (the
+    // parking lot beside the stadium, the river), so the height each gains is
+    // the geoid separation. Measured 2026-10-07 at verify's 1600×900 viewport.
+    const spots = [[0.5, 0.5], [0.6, 0.5], [0.7, 0.5], [0.5, 0.85], [0.6, 0.85], [0.7, 0.85]];
+    const clickAll = async (): Promise<Array<number | undefined>> => {
+      await loaded(page);
+      const box = (await page.locator('#globe canvas').boundingBox())!;
+      const heights: Array<number | undefined> = [];
+      for (const [fx, fy] of spots) {
+        await page.mouse.click(box.x + box.width * fx!, box.y + box.height * fy!);
+        await wait(300);
+        const { pick } = await probe(page);
+        heights.push(pick?.onPointCloud ? pick.height : undefined);
+      }
+      return heights;
+    };
+    const corrected = await clickAll();
+    await page.goto(`${base}?item=7&geoid=none`);
+    await page.waitForFunction(
+      () => window.__testbed !== undefined && window.__testbed.probe.status !== 'running',
+      null,
+      { timeout: 30_000 },
+    );
+    const uncorrected = await clickAll();
+    const rises = corrected
+      .map((height, i) => (height === undefined || uncorrected[i] === undefined ? undefined : uncorrected[i]! - height))
+      .filter((rise): rise is number => rise !== undefined)
+      .sort((a, b) => a - b);
+    assert.ok(rises.length >= 3, `only ${rises.length} spots landed on the cloud both times`);
+    const median = rises[Math.floor(rises.length / 2)]!;
+    assert.ok(Math.abs(median - 23.333) < 3, `the cloud rose by ${median.toFixed(2)} m`);
+    assert.match(await panel(page, '클릭 위치'), /보정 상태보다 \+\d+\.\d m/);
+  },
   1: async () => {
     const output = execFileSync('npm', ['ls', 'copc-tileset-provider', '--json'], {
       encoding: 'utf8',
@@ -275,6 +314,7 @@ export const CHECKS: Record<number, Check> = {
     await runAction(page, 'destroy');
     for (let i = 0; i < 50 && blobWorkers(page) > 0; i += 1) await wait(100);
     assert.equal(blobWorkers(page), 0, 'Workers still alive');
+    assert.match(await panel(page, 'stats'), /디코딩 Worker  라이브러리 0개 · 사용자 0개/);
     const count = dataRequests(net, 'autzen').length;
     await runAction(page, 'zoomIn');
     await wait(3000);
@@ -301,6 +341,9 @@ export const CHECKS: Record<number, Check> = {
     await loaded(page);
     const idle = await stats(page);
     assert.ok(idle.range.bytesRequested < AUTZEN_BYTES / 10, `${idle.range.bytesRequested} bytes`);
+    const shown = /파일 크기 대비 ([\d.]+)%/.exec(await panel(page, 'stats'));
+    assert.ok(shown !== null, 'the stats panel shows no share of the file');
+    assert.ok(Number(shown[1]) < 10, `the panel shows ${shown[1]}%`);
     await wait(5000);
     assert.equal((await stats(page)).range.requests, idle.range.requests, 'requests while the camera was still');
     await runAction(page, 'zoomIn');
@@ -331,6 +374,7 @@ export const CHECKS: Record<number, Check> = {
   30: async ({ page }) => {
     await loaded(page);
     const before = (await stats(page)).range.bytesRequested;
+    assert.match(await page.locator('[data-action="msse4"]').innerText(), /fromUrl 옵션/);
     await runAction(page, 'msse4');
     await grows(page, (s) => s.range.bytesRequested, before, 'no more bytes at maximumScreenSpaceError 4');
   },
@@ -342,16 +386,19 @@ export const CHECKS: Record<number, Check> = {
   3: async ({ page }) => {
     await loaded(page);
     assert.equal(blobWorkers(page), 4);
+    assert.match(await panel(page, 'stats'), /디코딩 Worker  라이브러리 4개 · 사용자 0개/);
   },
   4: async ({ page }) => {
     await loaded(page);
     assert.equal(blobWorkers(page), 2);
+    assert.match(await panel(page, 'stats'), /디코딩 Worker  라이브러리 2개 · 사용자 0개/);
   },
   5: async ({ page }) => {
     const view = await loaded(page);
     assert.ok(page.workers().some((worker) => worker.url().includes('custom-worker')), 'no custom-worker Worker');
     assert.equal(blobWorkers(page), 0, 'the bundled Worker was spawned as well');
     assert.equal(view.tileFailures, 0);
+    assert.match(await panel(page, 'stats'), /디코딩 Worker  라이브러리 0개 · 사용자 4개/);
   },
   8: async ({ page, net }) => {
     await loaded(page);

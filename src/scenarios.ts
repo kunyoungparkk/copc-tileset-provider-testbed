@@ -26,6 +26,8 @@ export interface OpenOptions {
   readonly countFetch?: boolean;
   /** Default 'oblique'. */
   readonly camera?: 'oblique' | 'side' | 'extent';
+  /** Metres to move the framed centre up or down (item 7's two loads share one pose). */
+  readonly frameHeightOffset?: number;
 }
 
 /** Nothing runs in the page; the guide says what to do in a terminal or an editor. */
@@ -55,7 +57,15 @@ export const crsPair: Scenario = async (ctx) => {
 /** Item 7: ?geoid=none reopens the same side view without the correction, to compare. */
 export const geoidCompare: Scenario = async (ctx) => {
   const without = new URLSearchParams(location.search).get('geoid') === 'none';
-  await openProvider(ctx, { camera: 'side', geoidHeight: without ? null : undefined });
+  // Without the correction the cloud, and the bounding sphere the camera frames,
+  // sit 23 m higher. Bringing the framing down by the same amount keeps one
+  // camera pose, so the cloud visibly rises against the terrain rather than
+  // the terrain appearing to sink.
+  await openProvider(ctx, {
+    camera: 'side',
+    geoidHeight: without ? null : undefined,
+    frameHeightOffset: without ? AUTZEN.geoidHeight : 0,
+  });
 };
 
 export async function openProvider(ctx: Ctx, o: OpenOptions): Promise<COPCTilesetProvider> {
@@ -88,24 +98,36 @@ export async function openProvider(ctx: Ctx, o: OpenOptions): Promise<COPCTilese
   probe.openSnapshot = provider.stats().range;
   probe.provider = provider;
   probe.providersOpened += 1;
+  probe.fileBytes = dataset.bytes;
   provider.tileset.tileFailed.addEventListener(() => {
     probe.tileFailures += 1;
   });
   widget.scene.primitives.add(provider);
-  frame(widget.camera, provider, o.camera ?? 'oblique');
+  frame(widget.camera, provider, o.camera ?? 'oblique', o.frameHeightOffset ?? 0);
   return provider;
 }
 
-function frame(camera: Cesium.Camera, provider: COPCTilesetProvider, view: 'oblique' | 'side' | 'extent'): void {
+function frame(
+  camera: Cesium.Camera,
+  provider: COPCTilesetProvider,
+  view: 'oblique' | 'side' | 'extent',
+  heightOffset: number,
+): void {
   if (view === 'extent') {
     camera.flyTo({ destination: provider.extent, duration: 0 });
     return;
   }
-  // 'side' sits low at the cloud's edge, looking almost level, so item 7's
-  // 23 m geoid offset shows as a gap between cloud and terrain; from the
-  // oblique view that frames the whole file it is lost in a kilometre of scene.
-  const sphere = provider.tileset.boundingSphere;
-  const pitch = view === 'side' ? -4 : -35;
+  // 'side' sits close and looks down at 20°: close enough that item 7's 23 m
+  // geoid offset is not lost in a kilometre of scene, steep enough that a
+  // click on flat ground lands on that same ground in both of item 7's loads
+  // (at -4° the shifted cloud moved each click tens of metres along the view).
+  const sphere = provider.tileset.boundingSphere.clone();
+  if (heightOffset !== 0) {
+    const centre = Cesium.Cartographic.fromCartesian(sphere.center);
+    centre.height += heightOffset;
+    sphere.center = Cesium.Cartographic.toCartesian(centre);
+  }
+  const pitch = view === 'side' ? -20 : -35;
   const range = view === 'side' ? sphere.radius * 1.1 : 0;
   camera.flyToBoundingSphere(sphere, {
     duration: 0,
@@ -135,7 +157,7 @@ export function commonActions(ctx: Ctx): Record<string, Action> {
 /** Actions only some items offer, by id; items.ts lists them per item. */
 export const ITEM_ACTIONS = {
   msse4: (ctx: Ctx): Action => ({
-    label: 'maximumScreenSpaceError 16 → 4',
+    label: 'maximumScreenSpaceError 16 → 4 (fromUrl 옵션이 쓰는 값)',
     run: () => {
       // The option fromUrl takes is passed straight to this field, so changing
       // it here at the same viewpoint is the same knob (docs/design.md §3).
@@ -165,14 +187,18 @@ export const ITEM_ACTIONS = {
       },
     };
   },
-  reopenWithoutGeoid: (): Action => ({
-    label: 'geoidHeight 없이 다시 열기',
-    run: () => {
-      const url = new URL(location.href);
-      url.searchParams.set('geoid', 'none');
-      location.href = url.href;
-    },
-  }),
+  toggleGeoid: (): Action => {
+    const without = new URLSearchParams(location.search).get('geoid') === 'none';
+    return {
+      label: without ? 'geoidHeight 적용해 다시 열기' : 'geoidHeight 없이 다시 열기',
+      run: () => {
+        const url = new URL(location.href);
+        if (without) url.searchParams.delete('geoid');
+        else url.searchParams.set('geoid', 'none');
+        location.href = url.href;
+      },
+    };
+  },
 } satisfies Record<string, (ctx: Ctx) => Action>;
 
 export type ItemActionId = keyof typeof ITEM_ACTIONS;

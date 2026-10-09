@@ -129,13 +129,16 @@ function statsText(probe: Probe): string {
   if (probe.openSnapshot !== undefined) {
     lines.push(`열기 직후  요청 ${probe.openSnapshot.requests}회, ${probe.openSnapshot.bytesRequested.toLocaleString()} B`);
   }
+  const share =
+    probe.fileBytes === undefined ? '' : ` (파일 크기 대비 ${((s.range.bytesRequested / probe.fileBytes) * 100).toFixed(1)}%)`;
   lines.push(
-    `현재      요청 ${s.range.requests}회, ${megabytes(s.range.bytesRequested)}`,
+    `현재      요청 ${s.range.requests}회, ${megabytes(s.range.bytesRequested)}${share}`,
     `재시도 ${s.range.retries}  병합 절약 ${s.range.requestsSaved}  낭비 ${s.range.bytesWasted.toLocaleString()} B`,
   );
   if (probe.fetchCalls > 0) lines.push(`fetch 옵션 호출 ${probe.fetchCalls}회`);
   lines.push(
     `타일 실패 ${probe.tileFailures}  registryEntries ${s.registryEntries}  hierarchy 페이지 ${s.hierarchyPagesExpanded}`,
+    `디코딩 Worker  라이브러리 ${probe.workers.bundled}개 · 사용자 ${probe.workers.custom}개`,
     '',
     '예산          승인  보류  거부       최대',
   );
@@ -179,7 +182,12 @@ export function renderError(element: HTMLElement, probe: Probe): void {
   element.append(message);
 }
 
-export function attachPicker(element: HTMLElement, scene: Cesium.Scene, probe: Probe): void {
+export function attachPicker(
+  element: HTMLElement,
+  scene: Cesium.Scene,
+  probe: Probe,
+  clickState?: () => string,
+): void {
   const output = paragraph('지구본을 클릭하면 위치가 표시됩니다.', 'mono text');
   element.append(output);
   const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
@@ -206,6 +214,29 @@ export function attachPicker(element: HTMLElement, scene: Cesium.Scene, probe: P
     };
     output.textContent =
       `위도 ${probe.pick.lat.toFixed(6)}\n경도 ${probe.pick.lon.toFixed(6)}\n` +
-      `높이 ${probe.pick.height.toFixed(2)} m (타원체고)\n대상 ${onPointCloud ? '점군' : '지형'}`;
+      `높이 ${probe.pick.height.toFixed(2)} m (타원체고)\n대상 ${onPointCloud ? '점군' : '지형'}` +
+      compareClick(clickState?.(), probe.pick.height);
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+}
+
+/**
+ * Remembers the last click height per state of this item and returns how much
+ * higher or lower this click reads than the last one made in the other state
+ * (another page load). sessionStorage outlives that reload; when it is
+ * unavailable the comparison is simply not shown.
+ */
+function compareClick(state: string | undefined, height: number): string {
+  if (state === undefined) return '';
+  const key = `testbed:clicks:${new URLSearchParams(location.search).get('item')}`;
+  let lastByState: Record<string, number>;
+  try {
+    lastByState = JSON.parse(sessionStorage.getItem(key) ?? '{}') as Record<string, number>;
+    sessionStorage.setItem(key, JSON.stringify({ ...lastByState, [state]: height }));
+  } catch {
+    return '';
+  }
+  const other = Object.keys(lastByState).find((name) => name !== state);
+  if (other === undefined) return '';
+  const rise = height - lastByState[other]!;
+  return `\n${other} 상태보다 ${rise >= 0 ? '+' : ''}${rise.toFixed(1)} m`;
 }
