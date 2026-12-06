@@ -4,6 +4,11 @@
 개발자대회 기능명세서에 적은 시험항목 49개를, 항목마다 클릭 한 번으로 재현하는 저장소입니다.
 화면의 시험항목 문구는 제출한 명세서 그대로입니다([`docs/feature-spec.json`](docs/feature-spec.json)).
 
+이 저장소는 2026-10-26 기능테스트 당시의 버전(copc-tileset-provider 0.11.1, Cesium 1.146.0)에
+고정되어 있습니다. 이후 라이브러리는 2.0.0에서 `registerCrs`를 없애고 파일의 좌표계를 스스로
+읽게 되어, 명세서의 좌표계 항목이 최신 버전과 맞지 않습니다. 최신 버전은 라이브러리
+[README](https://github.com/kunyoungparkk/COPCTilesetProvider#readme)를 보세요.
+
 ## 준비물
 
 - Google Chrome (WebGL2, 하드웨어 가속). Firefox·Safari는 확인하지 않았습니다.
